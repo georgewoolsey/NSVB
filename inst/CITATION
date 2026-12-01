@@ -1,0 +1,18 @@
+citHeader("To cite this package in publications, please use both the package citation and the original NSVB methodology report:")
+c(
+  # 1. Auto-generates the citation for your R package from the DESCRIPTION file
+  utils::citation(auto = meta),
+
+  # 2. The original USDA Forest Service NSVB publication (Westfall et al., 2024, Gen. Tech. Rep. WO-104)
+  utils::bibentry(
+    bibtype     = "TechReport",
+    title       = "A national-scale tree volume, biomass, and carbon modeling system for the United States",
+    author      = utils::person(c("James A.", "John W.", "Andrew N.", "John D.", "Philip J.", "David M.", "Aaron R.", "David W.", "David L.R.", "Dehai", "Hailemariam", "Krishna P.", "Jereme M.", "Stephen P.", "Yingfang", "Andrew J.", "David", "Grant M."),
+                                c("Westfall", "Coulston", "Gray", "Shaw", "Radtke", "Walker", "Weiskittel", "MacFarlane", "Affleck", "Zhao", "Temesgen", "Poudel", "Frank", "Prisley", "Wang", "Sánchez Meador", "Auty", "Domke")),
+    institution = "U.S. Department of Agriculture, Forest Service",
+    address     = "Washington, DC",
+    number      = "Gen. Tech. Rep. WO-104",
+    year        = "2024",
+    doi         = "10.2737/WO-GTR-104"
+  )
+)

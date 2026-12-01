@@ -1,0 +1,26 @@
+Package: nsvb
+Title: Predict Tree Volume, Biomass, and Carbon Using USFS NSVB Models
+Date: 2026-11-30
+Version: 0.0.0.9000
+Authors@R: c(
+    person("George", "Woolsey", , "george.woolsey@colostate.edu", role = c("aut", "cre")),
+    person("Matthew", "Russell", , "matt@arbor-analytics.com", role = "aut",
+           comment = "Author of original NSVB R script workflow")
+  )
+Description: Implements the US Department of Agriculture, Forest Service
+    (USFS) National Scale Volume Biomass (NSVB) models to predict
+    individual tree volume, biomass, and carbon attributes based on
+    Westfall et al. (2024) <doi:10.2737/WO-GTR-104>.
+License: GPL (>= 3)
+Config/roxygen2/version: 8.1.0
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends: 
+    R (>= 3.5)
+Imports: 
+    dplyr,
+    magrittr,
+    purrr,
+    sf,
+    stringr,
+    utils
