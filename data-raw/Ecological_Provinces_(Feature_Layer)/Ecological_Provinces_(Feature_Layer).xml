@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?><metadata>
+    <idinfo>
+        <citation>
+            <citeinfo>
+                <origin/>
+                <pubdate>20070101</pubdate>
+                <title>Ecological Provinces (Feature Layer)</title>
+                <geoform>vector digital data</geoform>
+                <serinfo>
+                    <sername>GTR</sername>
+                    <issue>WO-76</issue>
+                </serinfo>
+                <pubinfo>
+                    <pubplace/>
+                    <publish>USDA - Forest Service</publish>
+                </pubinfo>
+                <othercit>Province descriptions from the cited publication by: Cleland, D.T.; Freeouf, J.A.; Keys, J.E., Jr.; Nowacki, G.J.; Carpenter, C; McNab, W.H.</othercit>
+                <onlink>https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_EcomapSections_01/MapServer/1</onlink>
+                <lworkcit>
+                    <citeinfo>
+                        <pubdate>20070101</pubdate>
+                        <title>Ecological Subregions: Sections and Subsections for the Conterminous United States</title>
+                    </citeinfo>
+                </lworkcit>
+            </citeinfo>
+        </citation>
+        <descript>
+            <abstract>This data set includes polygons for ecological provinces within the conterminous United States. This data set contains regional geographic delineations for analysis of ecological relationships across ecological units.   Metadata</abstract>
+            <purpose>This data set includes polygons for ecological provinces within the conterminous United States. This data set contains regional geographic delineations for analysis of ecological relationships across ecological units.</purpose>
+        </descript>
+        <timeperd>
+            <timeinfo>
+                <sngdate>
+                    <caldate>20070101</caldate>
+                </sngdate>
+            </timeinfo>
+            <current>publication date</current>
+        </timeperd>
+        <status>
+            <progress>Complete</progress>
+            <update>As needed</update>
+        </status>
+        <spdom>
+            <bounding>
+                <westbc>-124.762615</westbc>
+                <eastbc>-66.798038</eastbc>
+                <northbc>49.386392</northbc>
+                <southbc>24.530689</southbc>
+            </bounding>
+        </spdom>
+        <keywords>
+            <theme>
+                <themekt>None</themekt>
+                <themekey>geospatial</themekey>
+            </theme>
+            <theme>
+                <themekt>ISO 19115 Topic Categories</themekt>
+                <themekey>geoscientificInformation</themekey>
+            </theme>
+            <place>
+                <placekt>None</placekt>
+                <placekey>United States</placekey>
+            </place>
+        </keywords>
+        <accconst>None</accconst>
+        <useconst>The USDA Forest Service makes no warranty, expressed or implied, including the warranties of merchantability and fitness for a particular purpose, nor assumes any legal liability or responsibility for the accuracy, reliability, completeness or utility of these geospatial data, or for the improper or incorrect use of these geospatial data. These geospatial data and related maps or graphics are not legal documents and are not intended to be used as such. The data and maps may not be used to determine title, ownership, legal descriptions or boundaries, legal jurisdiction, or restrictions that may be in place on either public or private land. Natural hazards may or may not be depicted on the data and maps, and land users should exercise due caution. The data are dynamic and may change over time. The user is responsible to verify the limitations of the geospatial data and to use the data accordingly.
+
+As a work of the United States Government, these data are within the public domain of the United States. Additionally, The U.S. Forest Service waives copyright and related rights in the work worldwide through the CC0 1.0 Universal Public Domain Dedication (which can be found at https://creativecommons.org/publicdomain/zero/1.0/).</useconst>
+        <ptcontac>
+            <cntinfo>
+                <cntorgp>
+                    <cntorg>U.S. Forest Service</cntorg>
+                    <cntper>David T. Cleland</cntper>
+                </cntorgp>
+                <cntaddr>
+                    <addrtype>physical</addrtype>
+                    <city>Washington</city>
+                    <state>DC</state>
+                    <postal>20250</postal>
+                </cntaddr>
+                <cntvoice>Please send an e-mail to the address below.</cntvoice>
+                <cntemail>data@fs.fed.us</cntemail>
+            </cntinfo>
+        </ptcontac>
+        <datacred>null</datacred>
+        <native>Esri ArcGIS 10.3.1.4959</native>
+        <crossref>
+            <citeinfo>
+                <pubdate>20070101</pubdate>
+                <title>Ecological Subregions: Sections and Subsections for the Conterminous United States</title>
+            </citeinfo>
+        </crossref>
+    </idinfo>
+    <dataqual>
+        <logic>Data entry is accomplished by authorized Forest Service personnel through a web application behind the U.S. Forest Service firewall and is restricted by access requirement protocols.</logic>
+        <complete>Data is complete as of publication.</complete>
+        <lineage>
+            <procstep>
+                <procdesc>Data was compiled from geographic reference maps and associated attributes by interagency teams lead by Forest Service administrative regions.</procdesc>
+                <procdate>20070101</procdate>
+            </procstep>
+        </lineage>
+    </dataqual>
+    <spdoinfo>
+        <direct>Vector</direct>
+        <ptvctinf>
+            <sdtsterm>
+                <ptvctcnt>37</ptvctcnt>
+            </sdtsterm>
+        </ptvctinf>
+    </spdoinfo>
+    <eainfo>
+        <detailed>
+            <enttyp>
+                <enttypl>S_USA.EcoMapProvinces</enttypl>
+                <enttypd>A collection of geographic features with the same geometry type (such as point, line, or polygon), the same attributes, and the same spatial reference.</enttypd>
+                <enttypds>http://support.esri.com/en/knowledgebase/GISDictionary/term/feature%20class</enttypds>
+            </enttyp>
+            <attr>
+                <attrlabl>MAP_UNIT_NAME</attrlabl>
+                <attrdef>The user defined full descriptive name for the map province.</attrdef>
+                <attrdefs>NRIS</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Name of province</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>SHAPE</attrlabl>
+                <attrdef>Feature geometry.</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Polygon</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>GIS_ACRES</attrlabl>
+                <attrdef>The area of the feature in acres, calculated in North American Albers Equal Area Conic projection, North American Datum 1983 (NAD83).</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing calculated acres</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>DOMAIN_NAME</attrlabl>
+                <attrdef>The hierarchical ecological Domain into which this province nests</attrdef>
+                <attrdefs>EcoMap07</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Textual description (e.g. Dry or Humid Temperate)</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>PROVINCE_</attrlabl>
+                <attrdef>Internal feature number.</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Sequential unique whole numbers that are automatically generated.</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>GIS_MILES</attrlabl>
+                <attrdef>The length of perimeter of the feature in miles, calculated in North American Albers Equal Area Conic projection, North American Datum 1983 (NAD83).</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing calculated miles</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>SHAPE.LEN</attrlabl>
+                <attrdef>Feature Geometry</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing the shape length</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>SHAPE.AREA</attrlabl>
+                <attrdef>Feature Geometry</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing the area</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>PERIMETER</attrlabl>
+                <attrdef>Feature Geometry</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing the perimeter distance</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>ACRES</attrlabl>
+                <attrdef>Feature Geometry</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Numerical value representing calculated acres</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>PROJECT</attrlabl>
+                <attrdef>User defined code for the name of the project.</attrdef>
+                <attrdefs>NRIS</attrdefs>
+                <attrdomv>
+                    					
+                    <edom>
+                        						
+                        <edomv>ECOMAP07</edomv>
+                        						
+                        <edomvd>Ecomap 2007</edomvd>
+                        						
+                        <edomvds>U.S. Forest Service</edomvds>
+                        					
+                    </edom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>MAP_TYPE</attrlabl>
+                <attrdef>The type of mapping these map units represent (e.g., ecological, geological, soils)</attrdef>
+                <attrdefs>NRIS (Natural Resource Information System is a U.S. Forest service database)</attrdefs>
+                <attrdomv>
+                    					
+                    <edom>
+                        						
+                        <edomv>ECUN</edomv>
+                        						
+                        <edomvd>Ecological Unit</edomvd>
+                        						
+                        <edomvds>U.S. Forest Service</edomvds>
+                        					
+                    </edom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>MAP_LEVEL</attrlabl>
+                <attrdef>Code for the hierarchical level of mapping (i.e., the scale and level of detail for a particular map type) used to create this map unit.</attrdef>
+                <attrdefs>NRIS</attrdefs>
+                <attrdomv>
+                    					
+                    <edom>
+                        						
+                        <edomv>PROV</edomv>
+                        						
+                        <edomvd>Provinces</edomvd>
+                        						
+                        <edomvds>U.S. Forest Service</edomvds>
+                        					
+                    </edom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>OBJECTID</attrlabl>
+                <attrdef>Internal feature number.</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Sequential unique whole numbers that are automatically generated.</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>S_USA.EcoMapProvinces.AREA</attrlabl>
+                <attrdef>Area</attrdef>
+                <attrdefs>USFS</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Null</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>PROVINCE_ID</attrlabl>
+                <attrdef>Internal feature number.</attrdef>
+                <attrdefs>ESRI</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Sequential unique whole numbers that are automatically generated.</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>MAP_UNIT_DESCRIPTION</attrlabl>
+                <attrdef>Explanatory description of the province, e.g., the reason a particular map unit is different from its neighbors</attrdef>
+                <attrdefs>NRIS</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Textual description.</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>DIVISION_NAME</attrlabl>
+                <attrdef>The hierarchical ecological Division into which this province nests</attrdef>
+                <attrdefs>EcoMap07</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Textual description (e.g. Marine, Temperate Desert, Prairie)</udom>
+                    				
+                </attrdomv>
+            </attr>
+            <attr>
+                <attrlabl>MAP_UNIT_SYMBOL</attrlabl>
+                <attrdef>The short, user defined code or symbol for the map unit.</attrdef>
+                <attrdefs>NRIS</attrdefs>
+                <attrdomv>
+                    					
+                    <udom>Symbol code</udom>
+                    				
+                </attrdomv>
+            </attr>
+        </detailed>
+    </eainfo>
+    <distinfo>
+        <distrib>
+            <cntinfo>
+                <cntorgp>
+                    <cntorg>USFS Chief Information Office, Enterprise Data Warehouse</cntorg>
+                </cntorgp>
+                <cntaddr>
+                    <addrtype>physical</addrtype>
+                    <city>Washington</city>
+                    <state>DC</state>
+                    <postal>20250</postal>
+                </cntaddr>
+                <cntvoice>Please send an e-mail to the address below.</cntvoice>
+                <cntemail>data@fs.fed.us</cntemail>
+            </cntinfo>
+        </distrib>
+        <distliab>See access and use constraints information.</distliab>
+    </distinfo>
+    <metainfo>
+        <metd>20170406</metd>
+        <metc>
+            <cntinfo>
+                <cntorgp>
+                    <cntorg>USFS Chief Information Office, Enterprise Data Warehouse</cntorg>
+                </cntorgp>
+                <cntaddr>
+                    <addrtype>physical</addrtype>
+                    <city>Washington</city>
+                    <state>DC</state>
+                    <postal>20250</postal>
+                </cntaddr>
+                <cntvoice>Please send an e-mail to the address below.</cntvoice>
+                <cntemail>data@fs.fed.us</cntemail>
+            </cntinfo>
+        </metc>
+        <metstdn>FGDC Content Standard for Digital Geospatial Metadata</metstdn>
+        <metstdv>FGDC-STD-001-1998</metstdv>
+        <mettc>local time</mettc>
+    </metainfo>
+</metadata>

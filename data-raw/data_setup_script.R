@@ -12,9 +12,10 @@ if (!file.exists("DESCRIPTION")) {
 }
 if (!requireNamespace("readr", quietly = TRUE) ||
     !requireNamespace("usethis", quietly = TRUE) ||
-    !requireNamespace("tidyverse", quietly = TRUE)
+    !requireNamespace("tidyverse", quietly = TRUE) ||
+    !requireNamespace("sf", quietly = TRUE)
     ) {
-  stop("Install developer tools first: install.packages(c('readr', 'usethis','tidyverse'))")
+  stop("Install developer tools first: install.packages(c('readr', 'usethis','tidyverse','sf'))")
 }
 raw_dir <- file.path("data-raw", "westfall gtr/WO-GTR-104-Supp1")
 if (!dir.exists(raw_dir)) {
@@ -729,7 +730,93 @@ spp_dead <- readr::read_csv(
     dplyr::select(-`S/H`) |>
   dplyr::add_row(DECAYCD = c(0,0), `C fraction` = c(100,100), SFTWD_HRDWD = c("S", "H"))
 
-# ################# !!!!!!!!!!!!!!!!!!!!!!!!! update
+###############################################################################
+###############################################################################
+## G. Woolsey add: let's also integrate the spatial "Ecodivision" data
+#### Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) used the
+#### USFS "EcoMap" ecodivisions from 2007 (Cleland et al. 2007) which have since been updated
+#### the 2007 ecodivision spatial data used for NSVB was available on the
+#### FSGeodata Clearinghouse: https://data.fs.usda.gov/geodata/edw/datasets.php
+#### under the title "Ecological Sections": https://data.fs.usda.gov/geodata/edw/edw_resources/meta/Ecosys_EcomapSections_2007.xml
+#### and it may also available on the USFS data discovery tool
+#### here: https://data-usfs.hub.arcgis.com/datasets/d158684b88ff4505b6b35f78873e6d04/about
+#### or maybe here: https://data-usfs.hub.arcgis.com/datasets/usfs::ecological-sections-feature-layer/about
+###############################################################################
+###############################################################################
+
+# required layout: data-raw/data_setup_script.r and data-raw/Ecological_Provinces_(Feature_Layer)/Ecological_Provinces_(Feature_Layer).shp.
+#### get the shapefile data from the USFS data discovery tool:
+#### https://data-usfs.hub.arcgis.com/datasets/d158684b88ff4505b6b35f78873e6d04/about
+ed_raw_dir <- file.path("data-raw", "Ecological_Provinces_(Feature_Layer)")
+# let's load that data, clean it, and check it
+library(magrittr)
+fia_ecoprovinces_sf <-
+  file.path(ed_raw_dir, "Ecological_Provinces_(Feature_Layer).shp") %>%
+  sf::st_read(quiet = T) %>%
+  dplyr::rename_with(
+    ~ tolower(.x) %>%
+      stringr::str_squish() %>%
+      make.names() %>%
+      stringr::str_replace_all( "\\.{2,}", ".") %>%
+      stringr::str_remove( "\\.$") %>%
+      stringr::str_replace_all( "\\.", "_")
+  ) %>%
+  # mapview::mapview(layer.name="h")
+  # dplyr::glimpse()
+  dplyr::select(
+    map_unit_s
+    , fia_ecodivision_desc = division_n
+    , fia_ecoprovince_desc = map_unit_n
+  ) %>%
+  # clean this thing up to get division
+  dplyr::filter(tolower(map_unit_s)!="water") %>%
+  dplyr::mutate(
+    fia_ecodivision =
+      map_unit_s %>%
+      stringr::str_remove_all("\\s+") %>%
+      # get just the number block and any letters at the beginning
+      stringr::str_extract("^[^0-9]*\\d+") %>%
+      # replace the last digit with a 0
+      stringr::str_replace("\\d$", "0")
+    , fia_ecoprovince =
+      map_unit_s %>%
+      stringr::str_remove_all("\\s+") %>%
+      # get just the number block and any letters at the beginning
+      stringr::str_extract("^[^0-9]*\\d+")
+  ) %>%
+  dplyr::select(-map_unit_s) %>%
+  dplyr::filter(!is.na(fia_ecoprovince),!is.na(fia_ecodivision)) %>%
+  # dplyr::glimpse()
+  # mapview::mapview(zcol = "fia_ecodivision",layer.name="province")
+  # sf::st_drop_geometry() %>% dplyr::count(fia_ecodivision,fia_ecoprovince)
+  # clean the geometries
+  sf::st_make_valid() %>%
+  dplyr::filter(sf::st_is_valid(.)) %>%
+  dplyr::ungroup()
+
+### fia_ecodivisions_sf
+fia_ecodivisions_sf <-
+  fia_ecoprovinces_sf %>%
+  dplyr::group_by(fia_ecodivision,fia_ecodivision_desc) %>%
+  dplyr::summarise(.groups = "drop") %>%
+  dplyr::ungroup()
+
+
+# fia_ecoprovinces_sf %>% dplyr::glimpse()
+# fia_ecodivisions_sf %>% dplyr::glimpse()
+# # map it
+#   mapview::mapview(
+#     fia_ecoprovinces_sf
+#     , zcol = "fia_ecodivision"
+#     , layer.name = "ecodivision"
+#     # , layer.name = "ecoprovince"
+#     # , col.regions = "black"
+#     , col.regions = viridis::turbo(n = nrow(fia_ecodivisions_sf)) %>% sample()
+#   )
+
+###############################################################################
+###############################################################################
+# usethis::use_data
 # ## # https://r-pkgs.org/data.html#sec-data-sysdata
 # if we are going to set up an R package for NSVB, or any other method,
 #   that is highly dependent on external data (i.e. csv’s),
@@ -738,6 +825,8 @@ spp_dead <- readr::read_csv(
 #   data in the correct format by making R store the data in
 #   your package’s internal data in R/sysdata.rda so
 #   they are lazy-loaded on demand.
+###############################################################################
+###############################################################################
 
 # ?usethis::use_data
 usethis::use_data(
@@ -755,6 +844,8 @@ usethis::use_data(
     , spp_foliage_all
     , spp_live
     , spp_dead
+    , fia_ecoprovinces_sf
+    , fia_ecodivisions_sf
   # all the data objects in a single call
   , internal = TRUE
   , overwrite = TRUE
