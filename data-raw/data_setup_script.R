@@ -814,6 +814,18 @@ fia_ecodivisions_sf <-
 #     , col.regions = viridis::turbo(n = nrow(fia_ecodivisions_sf)) %>% sample()
 #   )
 
+######################################################################################################
+### Westfall et al. (2024) example tree data
+######################################################################################################
+westfall_tree_data <-
+  dplyr::tribble(
+    ~EXAMPLE, ~DIVISION, ~PROVINCE, ~STDORGCD, ~SPCD, ~DIA, ~HT, ~ACTUALHT, ~CR, ~CULL, ~DECAYCD, ~STATUSCD,
+    1, "240",   NA,    NA, 202, 20,  110, 110, NA,  0, 0, 1, # Doug-fir
+    2, "M210",  NA,    NA, 316, 11.1, 38,  38, NA,  3, 0, 1, # red maple
+    3, "240",  "M242", NA, 631, 11.3, 28,  21, NA, 10, 2, 2, # tan oak (standing dead tree)
+    4, "M220",  NA,    NA, 802, 18.1, 65,  59, 30,  2, 0, 1  # white oak
+  )
+
 ###############################################################################
 ###############################################################################
 # usethis::use_data
@@ -851,6 +863,14 @@ usethis::use_data(
   , overwrite = TRUE
   , compress = "xz"
 )
+# make westfall_tree_data external
+usethis::use_data(
+  westfall_tree_data
+  , internal = FALSE
+  , overwrite = TRUE
+  , compress = "xz"
+)
+
 remove(list = ls())
 gc()
 message("Wrote R/sysdata.rda containing package internal data")
