@@ -270,6 +270,7 @@ cols_set_nsvb_division <- function(df) {
   }else if(
     inherits(df,"sf")
   ) {
+    message("FIA ecodivision column not found...attempting spatial overlay")
     df <- get_fia_ecoprovince(tree_list = df)
     df <- df %>% dplyr::mutate( DIVISION = stringr::str_remove_all(as.character(fia_ecodivision),"\\s+") )
   }else{
@@ -300,6 +301,7 @@ cols_set_nsvb_province <- function(df) {
   }else if(
     inherits(df,"sf")
   ) {
+    message("FIA ecoprovince column not found...attempting spatial overlay")
     df <- get_fia_ecoprovince(tree_list = df)
     df <- df %>% dplyr::mutate( PROVINCE = stringr::str_remove_all(as.character(fia_ecoprovince),"\\s+") )
   }else{
@@ -423,6 +425,140 @@ cols_set_nsvb_statuscd <- function(df, default_val = 1L){
   return(df)
 }
 
+######################################################################################################
+### function to set DECAYCD depending on what's in the data
+######################################################################################################
+cols_set_nsvb_decaycd <- function(df, default_val = 0L){
+  default_val <- dplyr::coalesce(default_val, 0L)
+  # DECAYCD check
+  if(any(stringr::str_equal(names(df), "DECAYCD"))){
+    df <- df
+  }else if(any(stringr::str_equal(names(df), "decaycd"))){
+    df <- df %>% dplyr::mutate(DECAYCD = decaycd)
+  }else if(T){ ### !!!! this just sets it to a default
+    df <- df %>% dplyr::mutate(DECAYCD = default_val)
+  }else{
+    stop(paste0(
+      "the data does not contain the columns `DECAYCD` or `decaycd`"
+      , "\n .... at least one of these columns must be present and have data"
+    ))
+  }
+
+  # check valid values
+  if(any( dplyr::coalesce(df$DECAYCD,0)%%1 != 0 )){stop("DECAYCD must be integer without decimal values")}
+  if(!all( df$DECAYCD %in% c(0,1,2,3,4,5,NA) )){stop("DECAYCD must be integer value of 1-5 or NA")}
+
+  # do it as int
+  df <- df %>% dplyr::mutate(DECAYCD = dplyr::coalesce(as.integer(DECAYCD), default_val))
+
+  check_df_cols_all_missing(df = df, col_names = "DECAYCD", all_numeric = T)
+
+  return(df)
+}
+
+######################################################################################################
+### function to set CR depending on what's in the data
+######################################################################################################
+cols_set_nsvb_cr <- function(df, default_val = NA){
+  default_val <- dplyr::coalesce(default_val, NA)
+  cbh_nms_temp <- c("tree_cbh_m", "tree_cbh_ft", "cbh_m", "cbh_ft")
+  ht_nms_temp <- c("HT", "ht", "tree_height_ft", "tree_height_m")
+
+  # CR check
+  if(any(stringr::str_equal(names(df), "CR"))){
+    df <- df %>% dplyr::mutate(CR = as.numeric(CR))
+  }else if(any(stringr::str_equal(names(df), "cr"))){
+    df <- df %>% dplyr::mutate(CR = as.numeric(cr))
+  }else if(
+    any(
+      cbh_nms_temp %in% names(df)
+    ) &&
+    any(
+      ht_nms_temp %in% names(df)
+    )
+  ){
+    had_actualht_temp <- ifelse(
+      any(stringr::str_equal(names(df), "ACTUALHT"))
+      , T
+      , F
+    )
+    had_ht_temp <- ifelse(
+      any(stringr::str_equal(names(df), "HT"))
+      , T
+      , F
+    )
+    # get height first
+    df <- cols_set_nsvb_height(df) ## height will be named "ACTUALHT"
+
+    # pick a cbh
+    # get the first matching name
+    col_idx_temp <- which(names(df) %in% cbh_nms_temp)[1]
+    which_cbh_nm_temp <- names(df)[col_idx_temp]
+    df$xxxx_cbh <- sf::st_drop_geometry(df)[,col_idx_temp]
+
+    if(stringr::str_ends(which_cbh_nm_temp,"_m")){
+      df$xxxx_cbh <- as.numeric(df$xxxx_cbh)*3.281
+    }else{
+      df$xxxx_cbh <- as.numeric(df$xxxx_cbh)
+    }
+
+    # make CR
+    df <- df %>%
+      dplyr::mutate(
+        CR = dplyr::case_when(
+          xxxx_cbh > ACTUALHT ~ 0
+          , xxxx_cbh < 0 ~ 100
+          , dplyr::coalesce(ACTUALHT,0)==0  ~ NA
+          , T ~ (ACTUALHT-xxxx_cbh)/ACTUALHT*100
+        )
+      ) %>%
+      dplyr::select(-xxxx_cbh)
+
+    # clean up
+    if(!had_actualht_temp){
+      df <- df %>% dplyr::select(-ACTUALHT)
+    }
+    if(!had_ht_temp){
+      df <- df %>% dplyr::select(-HT)
+    }
+
+  }else if(T){ ### !!!! this just sets it to a default
+    df <- df %>% dplyr::mutate(CR = as.numeric(default_val))
+  }else{
+    stop(paste0(
+      "the data does not contain the column `CR` OR "
+      , "  \n one of: ", paste0(cbh_nms_temp,collapse = ", ")
+      , "  \n AND one of: ", paste0(ht_nms_temp,collapse = ", ")
+    ))
+  }
+
+  ## CR should be on 0-100 scale...check and fix if a user put it in on 0-1 scale (as decimals..)
+  df <-
+    df %>%
+    dplyr::ungroup() %>%
+    dplyr::mutate(
+      xxxx_not_na_zero = !is.na(CR) # all values defined
+      , xxxx_has_dec = xxxx_not_na_zero & (CR%%1 != 0) & (CR<1) # defined values less than 1 that are decimals
+      # prop of vals with decimals
+      , xxxx_prop_dec = sum(xxxx_has_dec, na.rm = T) / sum(xxxx_not_na_zero, na.rm = T)
+      , xxxx_prop_dec = dplyr::coalesce(xxxx_prop_dec,0)
+      # if over half of defined values are less than one and have decimals, convert to 0-100 scale
+      , CR = ifelse(
+        xxxx_prop_dec > 0.5
+        , CR*100
+        , CR
+      )
+      , CR = dplyr::case_when(
+        CR>100 ~ 100
+        , CR<0 ~ 0
+        , T ~ CR
+      )
+    ) %>%
+    # drop all temp cols
+    dplyr::select(-c(xxxx_not_na_zero,xxxx_has_dec,xxxx_prop_dec))
+
+  return(df)
+}
 
 ######################################################################################################
 # and a function that returns all of the variable names created in the trees_nsvb_volume_sound() function
@@ -448,6 +584,19 @@ get_col_names_trees_nsvb_volume_gross <- function() {
     ,"hm_saw","R_s","V_saw_ib_Gross","V_saw_ob_Gross","V_saw_bk_Gross"
     ,"V_stump_ob_Gross","V_stump_ib_Gross","V_stump_bk_Gross"
     ,"V_top_ob_Gross","V_top_ib_Gross","V_top_bk_Gross"
+  )
+}
+
+######################################################################################################
+# and a function that returns all of the variable names created in the trees_nsvb_biomass() function
+######################################################################################################
+get_col_names_trees_nsvb_biomass <- function() {
+  c(
+    "W_tot_ib","W_tot_ib_red","W_tot_bk","W_branch","W_tot_bk_red","W_branch_red"
+    ,"CR_H","Branch_Rem","AGB_pred","AGB_comp_red","AGB_reduce","AGB_pred_red"
+    ,"AGB_diff","Wood_harm","Bark_harm","Branch_harm","W_foliage","Foliage_Rem"
+    ,"W_foliage_red","WDSG_Adj","BKSG_Adj","W_mer_ib","W_mer_bk","W_mer_ob"
+    ,"W_stump_ib","W_stump_bk","W_stump_ob","DRYBIO_TOP","C"
   )
 }
 

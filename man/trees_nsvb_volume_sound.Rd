@@ -20,8 +20,8 @@ See \href{#description}{Description} section.}
 planted = \code{1} and natural = \code{0} stands, or \code{NA} (the default).}
 
 \item{default_statuscd}{numeric. Status code indicating
-whether the tree is live = \code{1} (the default), dead = \code{2}, or cut = \code{3} at the
-time of measurement.}
+whether the tree is live = \code{1} (the default), dead = \code{2}, or cut = \code{3}
+at the time of measurement.}
 
 \item{default_cull}{numeric. The percentage,
 on a scale from 0 to 100 (percentage points),
@@ -105,37 +105,81 @@ In addition to the tree-level information required in
 \item [\code{STATUSCD} | \code{statuscd}] - numeric. Status code indicating
 whether the tree is live = \code{1} (the default), dead = \code{2}, or cut = \code{3} at the
 time of measurement.
+\itemize{
+\item if the input \code{tree_list} has one of the specified columns
+, that column will be used
+\item if the input \code{tree_list} does not have one of the specified columns
+, the value will be determined using the \code{default_statuscd} function
+argument which assumes all trees are live = \code{1} by default.
+}
 \item [\code{CULL} | \code{cull}] - numeric. The percentage,
 on a scale from 0 to 100 (percentage points),
-of rotten/missing wood in the main stem below any missing top
+of rotten/missing wood in the main stem below any missing top.
+\itemize{
+\item if the input \code{tree_list} has one of the specified columns
+, that column will be used
+\item if the input \code{tree_list} does not have one of the specified columns
+, the value will be determined using the \code{default_cull} function
+argument which assumes all trees have no cull (\code{0}) by default.
 }
+}
+}
+\details{
+\code{trees_nsvb_volume_sound()} requires that
+that all NSVB calculations from \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}}
+are available in the input tree list.
+To enhance the usability of the package, \code{trees_nsvb_volume_sound()}
+automatically checks for the required columns and implements
+\code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} if needed. This means that users desiring
+NSVB sound volume estimates need only run \code{trees_nsvb_volume_sound()}
+as a single-step solution.
 }
 \examples{
 \dontrun{
  library(tidyverse)
  # apply trees_nsvb_volume_sound()
- westfall_tree_data_nsvb_volume_gross <-
-   trees_nsvb_volume_sound(tree_list = westfall_tree_data)
+ westfall_tree_data_nsvb_volume_sound <-
+  trees_nsvb_volume_sound(tree_list = westfall_tree_data)
  # huh?
- dplyr::glimpse(westfall_tree_data_nsvb_volume_gross)
+ dplyr::glimpse(westfall_tree_data_nsvb_volume_sound)
+ # notice, the `westfall_tree_data` does not already have the
+ # NSVB gross volume estimates and
+ # `trees_nsvb_volume_sound()` automatically calculated those values
+ # by calling `trees_nsvb_volume_gross()` without additional user input
+ dplyr::glimpse(westfall_tree_data)
  # that is so many columns, what if we just get the curated list?
- westfall_tree_data_nsvb_volume_gross <-
-   trees_nsvb_volume_sound(tree_list = westfall_tree_data, curated_cols = T)
+ westfall_tree_data_nsvb_volume_sound <-
+  trees_nsvb_volume_sound(tree_list = westfall_tree_data, curated_cols = T)
  # huh?
- dplyr::glimpse(westfall_tree_data_nsvb_volume_gross)
+ dplyr::glimpse(westfall_tree_data_nsvb_volume_sound)
  # plot it
- ggplot2::ggplot(data = westfall_tree_data_nsvb_volume_gross) +
-   ggplot2::geom_point(
-     mapping = ggplot2::aes(
+ ggplot2::ggplot(
+     data = westfall_tree_data_nsvb_volume_sound
+     , mapping = ggplot2::aes(
        x = ACTUALHT
-       , y = V_tot_ib_Gross
-       , color = as.factor(SPCD)
+       , fill = as.factor(SPCD)
      )
-     , size = 4
    ) +
-   ggplot2::scale_color_brewer(palette = "Dark2") +
-   ggplot2::labs(color = "SPCD") +
-   ggplot2::theme_light()
+   ggplot2::geom_point(
+     mapping = ggplot2::aes(y = V_tot_ib_Gross, shape = "gross")
+     , size = 4, alpha = 0.7
+   ) +
+   ggplot2::geom_point(
+     mapping = ggplot2::aes(y = V_tot_ib_Sound, shape = "sound")
+     , size = 4, alpha = 0.7
+   ) +
+   ggplot2::scale_shape_manual(
+     values = c("gross" = 21, "sound" = 22)
+   ) +
+   ggplot2::scale_fill_brewer(palette = "Dark2") +
+   ggplot2::labs(
+     fill = "SPCD", shape = "Volume Type"
+     , y = "cubic-foot volume"
+   ) +
+   ggplot2::theme_light() +
+   ggplot2::guides(
+     fill = ggplot2::guide_legend(override.aes = list(shape = 21))
+   )
 }
 
 }

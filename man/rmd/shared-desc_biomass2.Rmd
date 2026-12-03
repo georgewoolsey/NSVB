@@ -1,0 +1,43 @@
+**Prerequisites**
+
+`trees_nsvb_biomass()` requires that all NSVB calculations from [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()] are available in the input tree list. To enhance the usability of the package, `trees_nsvb_biomass()` automatically checks for the required columns and implements both [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()] if needed. This means that users desiring NSVB biomass estimates need only run `trees_nsvb_biomass()` as a single-step solution.
+
+**Required Tree-Level Information Expanded**
+
+* \[`DECAYCD` | `decaycd`\] - numeric. Decay class code indicating the stage of decay in a standing dead tree. This value determines modifications only for standing dead trees and can take on values 1-5. For live trees, users can leave this value as `NA`, or set to `0`. From the [FIADB user guide](https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi), valid values include:
+  - `1` = All limbs and branches are present; the top of the crown is still present; all bark remains; sapwood is intact, with minimal decay; heartwood is sound and hard. 
+  - `2` = There are few limbs and no fine branches; the top may be broken; a variable amount of bark remains; sapwood is sloughing with advanced decay; heartwood is sound at base but beginning to decay in the outer part of the upper bole. 
+  - `3` = Only limb stubs exist; the top is broken; a variable amount of bark remains; sapwood is sloughing; heartwood has advanced decay in upper bole and is beginning at the base. 
+  - `4` = Few or no limb stubs remain; the top is broken; a variable amount of bark remains; sapwood is sloughing; heartwood has advanced decay at the base and is sloughing in the upper bole. 
+  - `5` = No evidence of branches remains; the top is broken; <20 percent of the bark remains; sapwood is gone; heartwood is sloughing throughout.
+* \[`CR` | `cr`\] - numeric. Compacted crown ratio, on a scale from 0 to 100 (percentage points). From the [FIADB user guide](https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi): The percent of the tree bole supporting live, healthy foliage (the crown is ocularly compacted to fill in gaps) when compared to actual length (ACTUALHT).
+   - if the input `tree_list` has one of the specified columns
+     , that column will be used
+   - if the input `tree_list` does not have one of the specified columns *but* 
+     has both of the following, then `CR` will be calculated automatically 
+     as `(ACTUALHT-CBH)/ACTUALHT*100`:
+      1) a measure of crown base height (CBH): \[`tree_cbh_m` | `tree_cbh_ft` | `cbh_m` | `cbh_ft`\]
+      2) a measure of tree standing height: \[`ACTUALHT` | `actualht` | `tree_height_ft` | `tree_height_m`\]
+   - if the input `tree_list` does not have one of the specified columns
+     , the value will be determined using the `default_cr` function
+     argument which is set to `NA` by default. 
+     See [Details](#details) section for a full description of the
+     implications of having tree-level `CR` or the `default_cr` parameter 
+     set to `NA`.
+
+**Implications of `CR` Value**
+
+A few notes regarding `CR` (compacted crown ratio) and the NSVB biomass calculations presented in Westfall et al. ([2024](#references)):
+
+* `CR` can be set to `NA` for all trees without resulting in a calculation error. That is, the `trees_nsvb_biomass()` process will still execute based on NSVB handling of `CR`
+  + for dead (`STATUSCD == 2`), broken-top trees in which `ACTUALHT != HT`, the `CR` value does not influence the calculation of any metrics:
+    - *Mean crown ratios of live trees based on FIA data are provided in table S11 for making branch and foliage weight deductions for dead trees with broken tops. Example 3 in the Results section provides additional information on using table S11.* (Westfall et al. [2024](#references), p. 6)
+  + However, for live (`STATUSCD == 1`), broken-top trees in which `ACTUALHT != HT` incomplete calculations will be returned if `CR` is set to `NA`. For these cases, the following will be `NA`:
+    - `W_branch_red`, `AGB_comp_red`, `AGB_reduce`, `AGB_pred_red`, `AGB_diff`, `Wood_harm`, `Bark_harm`, `Branch_harm`, `WDSG_Adj`, `BKSG_Adj`, `Foliage_Rem`, `W_foliage_red`, `W_mer_ib`, `W_mer_bk`, `W_mer_ob`, `W_stump_ib`, `W_stump_bk`, `W_stump_ob`, `DRYBIO_TOP`, `C`
+    - this is because a non-NA `CR` value is needed: *Consulting the branch weight coefficient table (table S7b), use model 5 with the appropriate coefficients and WDSG value to estimate total branch weight. Subsequently, also use table 1 to account for...branches remaining due to the broken top (BranchRem). The latter adjustment requires consulting the crown ratio table (table S11) to assume the proportion of the stem having branch wood, which indicates the expected crown ratio calculated from live trees by hardwood vs. softwood species classification and PROVINCE* (Westfall et al. [2024](#references), p. 19)
+    - Additionally: *Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients to estimate total branch weight. Additionally, account for the branches remaining due to the broken top (BranchRem). The latter adjustment requires use of the observed crown ratio (CR = 30 percent) based on AH to standardize the CR value to H (CRH) and then assess the proportion of the branch wood still intact* (Westfall et al. [2024](#references), p. 24)
+  + For trees without broken-tops in which `ACTUALHT == HT`, `CR` does not influence the calculation of any metrics. 
+    - for both live trees (`STATUSCD == 1`) and dead trees (`STATUSCD == 2`): *Total branch weight can then be estimated using the appropriate model form and coefficients. Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients* (Westfall et al. [2024](#references), p. 10-11)
+    - Table S7a includes coefficients for predicting total branch biomass based on FIA species code (`SPCD`) and ecodivision
+    - *Within-ecodivision biomass models for total aboveground, stem wood, stem bark, branch, and foliage biomass were developed for any species groups with at least 50 trees...For species with fewer than five trees, model 5, which incorporates published species-level wood specific gravity (WDSG) values (Miles and Smith 2009), was estimated for total aboveground and branch biomass by Jenkins group* (Westfall et al. [2024](#references), p. 3-4)
+    

@@ -1,0 +1,18 @@
+In addition to the tree-level information required in
+[trees_nsvb_volume_sound()], calculating biomass also requires:
+
+* \[`DECAYCD` | `decaycd`\] - numeric. Decay class code indicating the stage of decay in a standing dead tree. This value determines modifications only for standing dead trees and can take on values 1-5. For live trees, users can leave this value as `NA`, or set to `0`. See [Details](#details) section for a full description of the codes from the [FIADB user guide](https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi).
+* \[`CR` | `cr`\] - numeric. Compacted crown ratio, on a scale from 0 to 100 (percentage points). From the [FIADB user guide](https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi): The percent of the tree bole supporting live, healthy foliage (the crown is ocularly compacted to fill in gaps) when compared to actual length (ACTUALHT).
+   - if the input `tree_list` has one of the specified columns
+     , that column will be used
+   - if the input `tree_list` does not have one of the specified columns *but* 
+     has both of the following, then `CR` will be calculated automatically 
+     as `(ACTUALHT-CBH)/ACTUALHT*100`:
+      1) a measure of crown base height (CBH): \[`tree_cbh_m` | `tree_cbh_ft` | `cbh_m` | `cbh_ft`\]
+      2) a measure of tree standing height: \[`ACTUALHT` | `actualht` | `tree_height_ft` | `tree_height_m`\]
+   - if the input `tree_list` does not have one of the specified columns
+     , the value will be determined using the `default_cr` function
+     argument which is set to `NA` by default. 
+     See [Details](#details) section for a full description of the
+     implications of having tree-level `CR` or the `default_cr` parameter 
+     set to `NA`.

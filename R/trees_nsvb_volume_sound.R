@@ -11,8 +11,8 @@
 #'
 #' @inheritParams trees_nsvb_volume_gross
 #' @param default_statuscd numeric. Status code indicating
-#'  whether the tree is live = `1` (the default), dead = `2`, or cut = `3` at the
-#'  time of measurement.
+#'  whether the tree is live = `1` (the default), dead = `2`, or cut = `3`
+#'  at the time of measurement.
 #' @param default_cull numeric. The percentage,
 #'  on a scale from 0 to 100 (percentage points),
 #'  of rotten/missing wood in the main stem below any missing top.
@@ -25,6 +25,15 @@
 #'
 #' @inherit trees_nsvb_volume_gross references
 #'
+#' @details `trees_nsvb_volume_sound()` requires that
+#' that all NSVB calculations from [trees_nsvb_volume_gross()]
+#' are available in the input tree list.
+#' To enhance the usability of the package, `trees_nsvb_volume_sound()`
+#' automatically checks for the required columns and implements
+#' [trees_nsvb_volume_gross()] if needed. This means that users desiring
+#' NSVB sound volume estimates need only run `trees_nsvb_volume_sound()`
+#' as a single-step solution.
+#'
 #' @seealso [trees_nsvb_volume_gross()] for calculations
 #' that are required prior to running `trees_nsvb_volume_sound()`.
 #'
@@ -32,28 +41,48 @@
 #' \dontrun{
 #'  library(tidyverse)
 #'  # apply trees_nsvb_volume_sound()
-#'  westfall_tree_data_nsvb_volume_gross <-
-#'    trees_nsvb_volume_sound(tree_list = westfall_tree_data)
+#'  westfall_tree_data_nsvb_volume_sound <-
+#'   trees_nsvb_volume_sound(tree_list = westfall_tree_data)
 #'  # huh?
-#'  dplyr::glimpse(westfall_tree_data_nsvb_volume_gross)
+#'  dplyr::glimpse(westfall_tree_data_nsvb_volume_sound)
+#'  # notice, the `westfall_tree_data` does not already have the
+#'  # NSVB gross volume estimates and
+#'  # `trees_nsvb_volume_sound()` automatically calculated those values
+#'  # by calling `trees_nsvb_volume_gross()` without additional user input
+#'  dplyr::glimpse(westfall_tree_data)
 #'  # that is so many columns, what if we just get the curated list?
-#'  westfall_tree_data_nsvb_volume_gross <-
-#'    trees_nsvb_volume_sound(tree_list = westfall_tree_data, curated_cols = T)
+#'  westfall_tree_data_nsvb_volume_sound <-
+#'   trees_nsvb_volume_sound(tree_list = westfall_tree_data, curated_cols = T)
 #'  # huh?
-#'  dplyr::glimpse(westfall_tree_data_nsvb_volume_gross)
+#'  dplyr::glimpse(westfall_tree_data_nsvb_volume_sound)
 #'  # plot it
-#'  ggplot2::ggplot(data = westfall_tree_data_nsvb_volume_gross) +
-#'    ggplot2::geom_point(
-#'      mapping = ggplot2::aes(
+#'  ggplot2::ggplot(
+#'      data = westfall_tree_data_nsvb_volume_sound
+#'      , mapping = ggplot2::aes(
 #'        x = ACTUALHT
-#'        , y = V_tot_ib_Gross
-#'        , color = as.factor(SPCD)
+#'        , fill = as.factor(SPCD)
 #'      )
-#'      , size = 4
 #'    ) +
-#'    ggplot2::scale_color_brewer(palette = "Dark2") +
-#'    ggplot2::labs(color = "SPCD") +
-#'    ggplot2::theme_light()
+#'    ggplot2::geom_point(
+#'      mapping = ggplot2::aes(y = V_tot_ib_Gross, shape = "gross")
+#'      , size = 4, alpha = 0.7
+#'    ) +
+#'    ggplot2::geom_point(
+#'      mapping = ggplot2::aes(y = V_tot_ib_Sound, shape = "sound")
+#'      , size = 4, alpha = 0.7
+#'    ) +
+#'    ggplot2::scale_shape_manual(
+#'      values = c("gross" = 21, "sound" = 22)
+#'    ) +
+#'    ggplot2::scale_fill_brewer(palette = "Dark2") +
+#'    ggplot2::labs(
+#'      fill = "SPCD", shape = "Volume Type"
+#'      , y = "cubic-foot volume"
+#'    ) +
+#'    ggplot2::theme_light() +
+#'    ggplot2::guides(
+#'      fill = ggplot2::guide_legend(override.aes = list(shape = 21))
+#'    )
 #' }
 #'
 #' @export
@@ -128,8 +157,7 @@ trees_nsvb_volume_sound <- function(
     tree_list %>%
     sf::st_drop_geometry() %>%
     dplyr::select(dplyr::all_of(c(
-      c("xxx_join_id", "HT", "ACTUALHT", "STATUSCD", "CULL")
-      , get_col_names_trees_nsvb_volume_gross()
+      "xxx_join_id",req_cols_temp
     )))
   # save the names so we know what was added
   hey_names_temp <- names(tree_list_w_nsvb)

@@ -74,14 +74,28 @@ trees_nsvb_volume_gross <- function(
   # save name for later
   orig_names_temp <- names(tree_list)
 
-  # set up HT, ACTUALHT, and DIA
-  # will also check and throw error if missing
+  # check data
   tree_list <- tree_list %>%
     cols_set_nsvb_dia() %>%
     cols_set_nsvb_height() %>%
     cols_set_nsvb_spcd() %>%
     cols_set_nsvb_division() %>%
     cols_set_nsvb_stdorgcd(default_val = default_stdorgcd)
+
+  # check if added "fia_ecoprovince" "fia_ecodivision" via cols_set_nsvb_division()
+  ecodiv_cols_temp <- c("fia_ecoprovince","fia_ecodivision")
+  if(
+    all(
+      ecodiv_cols_temp %in%
+      names(tree_list)
+    ) &&
+    !all(
+      ecodiv_cols_temp %in%
+      orig_names_temp
+    )
+  ){
+    orig_names_temp <- c(orig_names_temp,ecodiv_cols_temp) %>% unique()
+  }
 
   req_cols_temp <- c("HT", "ACTUALHT", "DIA", "SPCD", "DIVISION", "STDORGCD")
 
@@ -116,7 +130,7 @@ trees_nsvb_volume_gross <- function(
   tree_list_w_nsvb <-
     tree_list %>%
     sf::st_drop_geometry() %>%
-    dplyr::select(xxx_join_id, HT, ACTUALHT, DIA, SPCD, DIVISION, STDORGCD)
+    dplyr::select(dplyr::all_of(c("xxx_join_id", req_cols_temp)))
   # save the names so we know what was added
   hey_names_temp <- names(tree_list_w_nsvb)
 
@@ -216,7 +230,7 @@ trees_nsvb_volume_gross <- function(
     ) %>%
     dplyr::ungroup() %>%
     # 2. Gross total stem bark volume
-    dplyr::left_join(spp_vol_bark_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_bark_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_bark_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###
@@ -239,7 +253,7 @@ trees_nsvb_volume_gross <- function(
     ) %>%
     dplyr::ungroup() %>%
     # 4. Estimate height to merchantable top diameter (4.0-inch)
-    dplyr::left_join(spp_vol_ob_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_ob_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_ob_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###
@@ -261,7 +275,7 @@ trees_nsvb_volume_gross <- function(
     ) %>%
     dplyr::ungroup() %>%
     # 5. Estimate merchantable wood volume – volume ratios to stump & merchantable top
-    dplyr::left_join(spp_vol_ratio_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_ratio_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_ratio_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###
@@ -289,7 +303,7 @@ trees_nsvb_volume_gross <- function(
     ) %>%
     dplyr::ungroup() %>%
     # Volume in the sawlog portion of the stem
-    dplyr::left_join(spp_vol_ob_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_ob_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_ob_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###
@@ -320,7 +334,7 @@ trees_nsvb_volume_gross <- function(
     ) %>%
     dplyr::ungroup() %>%
     # Sawlog volumes ratios - stump and merchantable height
-    dplyr::left_join(spp_vol_ratio_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_ratio_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_ratio_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###
@@ -381,7 +395,10 @@ trees_nsvb_volume_gross <- function(
     # clean up cols we may have created
     dplyr::select(-xxx_join_id) %>%
     dplyr::select(dplyr::all_of(c(
-      base::setdiff(orig_names_temp,new_names_temp)
+      base::setdiff(
+        orig_names_temp
+        ,new_names_temp
+      )
       , new_names_temp
     )))
 
