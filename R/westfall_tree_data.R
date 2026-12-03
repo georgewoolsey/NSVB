@@ -1,6 +1,6 @@
 #' Example Tree Records for NSVB Predictions
 #'
-#' Examp tree records from Westfall et al. (2024) used for testing
+#' Example tree records from Westfall et al. (2024) used for testing
 #' and demonstrating NSVB volume, biomass, and carbon estimates.
 #'
 #' @format A `data.frame` with 4 rows and 12 variables:

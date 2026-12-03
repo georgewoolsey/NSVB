@@ -1,0 +1,9 @@
+In addition to the tree-level information required in
+[trees_nsvb_volume_gross()], calculating "sound" volume also requires:
+
+* \[`STATUSCD` | `statuscd`\] - numeric. Status code indicating
+ whether the tree is live = `1` (the default), dead = `2`, or cut = `3` at the
+ time of measurement.
+* \[`CULL` | `cull`\] - numeric. The percentage,
+ on a scale from 0 to 100 (percentage points),
+ of rotten/missing wood in the main stem below any missing top

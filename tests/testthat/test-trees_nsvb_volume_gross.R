@@ -44,4 +44,26 @@ testthat::test_that("trees_nsvb_volume_gross() returns a data.frame", {
     , setdiff(names(westfall_tree_data), names(ans))
   )
 
+  # will work even if PROVINCE and DIVISION are missing because we automatically spatial join if spatial
+  suppressWarnings(suppressMessages({
+    ans2 <-
+      get_sample_trees_sf(nrows = 7, add_westfall_cols = T) %>%
+      # get rid of columns we'll create
+      dplyr::select( -dplyr::any_of(c(
+        "hey_xxxxxxxxxx"
+        , "DIVISION"
+        , "PROVINCE"
+      ))) %>%
+      trees_nsvb_volume_gross()
+  }))
+  ## test tree_list
+  testthat::expect_s3_class(
+    object = ans2
+    , class = c("data.frame")
+  )
+  testthat::expect_contains(
+    names(ans2)
+    , get_col_names_trees_nsvb_volume_gross()
+  )
+
 })

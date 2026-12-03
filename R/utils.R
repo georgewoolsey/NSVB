@@ -151,9 +151,115 @@ cols_set_nsvb_spcd <- function(df) {
   return(df)
 }
 ######################################################################################################
+# first, function to check and make it spatial points
+## same as cloud2trees:::check_spatial_points() but removes treeID requirement
+######################################################################################################
+check_spatial_points <- function(
+  tree_list
+  , crs = NA
+){
+  ##################################
+  # convert to spatial points data
+  ##################################
+  if(inherits(tree_list, "sf")){
+    # if points, just use it
+    if( sf::st_is(tree_list, type = c("POINT", "MULTIPOINT")) %>% all() ){
+      tree_tops <- tree_list %>% dplyr::ungroup()
+    }else{ # if spatial but not points, drop geom and set to points
+      tree_tops <- tree_list %>%
+        dplyr::ungroup() %>%
+        sf::st_centroid()
+    }
+  }else{ # not spatial data
+    # convert from data.frame to spatial points
+    if(!inherits(tree_list, "data.frame")){
+      stop("must pass a data.frame or sf object to the `tree_list` parameter")
+    }
+    if(is.na(crs) || is.na(readr::parse_number(as.character(crs)))){
+      stop("must provide the EPSG code in `crs` parameter for the projection of x,y data")
+    }
+    if(
+      !(stringr::str_equal(nms, "tree_x") %>% any())
+      || !(stringr::str_equal(nms, "tree_y") %>% any())
+    ){ # doesn't contain x,y
+      stop("must provide the columns `tree_x` and `tree_y`")
+    }
+    tree_tops <- tree_list %>%
+      dplyr::ungroup() %>%
+      sf::st_as_sf(
+        coords = c("tree_x", "tree_y")
+        , crs = paste0( "EPSG:", readr::parse_number(as.character(crs)) )
+        , remove = F
+      )
+  }
+
+  return(tree_tops)
+}
+######################################################################################################
+### function to spatially overlay trees with FIA ecodivision
+######################################################################################################
+get_fia_ecoprovince <- function(tree_list, crs = NA) {
+  # load internal
+  my_fia_ecoprovinces_sf <- utils::getFromNamespace("fia_ecoprovinces_sf", "nsvb")
+
+  # my_fia_ecoprovinces_sf has to be spatial
+  if(
+    !inherits(my_fia_ecoprovinces_sf, "sf") &&
+    !all( sf::st_is(my_fia_ecoprovinces_sf, type = c("POLYGON", "MULTIPOLYGON")) )
+  ){
+    stop("`my_fia_ecoprovinces_sf` must be spatial polygons `sf` class")
+  }
+  if(!any(stringr::str_equal(names(my_fia_ecoprovinces_sf),"fia_ecoprovince"))){
+    stop("`my_fia_ecoprovinces_sf` must include `fia_ecoprovince` column")
+  }
+  if(!any(stringr::str_equal(names(my_fia_ecoprovinces_sf),"fia_ecodivision"))){
+    stop("`my_fia_ecoprovinces_sf` must include `fia_ecodivision` column")
+  }
+
+  # add a join id
+  if(!inherits(tree_list, "sf")){
+    stop("must pass a sf object to the `tree_list` parameter")
+  }
+  tree_list <- tree_list %>% dplyr::ungroup() %>% dplyr::mutate(xxx_ep_join_id = dplyr::row_number())
+
+  # check/make spatial points
+  tree_tops <- check_spatial_points(tree_list=tree_list, crs=crs) %>% dplyr::select(xxx_ep_join_id)
+
+  # do the spatial join
+  tree_tops <-
+    tree_tops %>%
+    sf::st_join(
+      my_fia_ecoprovinces_sf %>%
+        dplyr::select(fia_ecoprovince,fia_ecodivision) %>%
+        dplyr::filter(!is.na(fia_ecoprovince),!is.na(fia_ecodivision)) %>%
+        sf::st_transform(sf::st_crs(tree_tops))
+      , left = T
+      , largest = T
+    ) %>%
+    sf::st_drop_geometry()
+
+  # add to original data without the spatial
+  if(nrow(tree_tops)==0){
+    return(tree_list %>% dplyr::select(-xxx_ep_join_id))
+  }else{
+    return(
+      tree_list %>%
+      # get rid of columns we'll create
+      dplyr::select( -dplyr::any_of(c(
+        "hey_xxxxxxxxxx"
+        , "fia_ecoprovince"
+        , "fia_ecodivision"
+      ))) %>%
+      # join
+      dplyr::left_join(tree_tops, by = "xxx_ep_join_id", relationship = "one-to-one") %>%
+      dplyr::select(-xxx_ep_join_id)
+    )
+  }
+}
+######################################################################################################
 ### function to set DIVISION depending on what's in the data
 ######################################################################################################
-cols_set_nsvb_division <- function(df, my_fia_ecoprovinces_sf=NULL) {
+cols_set_nsvb_division <- function(df) {
   # DIVISION check
   if(any(stringr::str_equal(names(df), "DIVISION"))){
     df <- df %>% dplyr::mutate( DIVISION = stringr::str_remove_all(as.character(DIVISION),"\\s+") )
@@ -162,11 +268,9 @@ cols_set_nsvb_division <- function(df, my_fia_ecoprovinces_sf=NULL) {
   }else if(any(stringr::str_equal(names(df), "fia_ecodivision"))){
     df <- df %>% dplyr::mutate( DIVISION = stringr::str_remove_all(as.character(fia_ecodivision),"\\s+") )
   }else if(
-    inherits(df,"sf") &&
-    inherits(my_fia_ecoprovinces_sf,"sf")
-    # all(c("tree_x","tree_y") %in% names(df))
+    inherits(df,"sf")
   ) {
-    df <- df %>% get_fia_ecoprovince(fia_ecoprovinces_sf = my_fia_ecoprovinces_sf)
+    df <- get_fia_ecoprovince(tree_list = df)
     df <- df %>% dplyr::mutate( DIVISION = stringr::str_remove_all(as.character(fia_ecodivision),"\\s+") )
   }else{
     stop(paste0(
@@ -174,7 +278,39 @@ cols_set_nsvb_division <- function(df, my_fia_ecoprovinces_sf=NULL) {
       , "\n .... at least one of these columns must be present and have data"
     ))
   }
+  # it's possible that none of the tree records were within a valid ecoprovince
+  # even after matching with get_fia_ecoprovince()
   check_df_cols_all_missing(df = df, col_names = "DIVISION", all_numeric = F)
+
+  ### !!!!!!!!!!!!!!!! could check against possible values from lookup table
+
+  return(df)
+}
+######################################################################################################
+### function to set PROVINCE depending on what's in the data
+######################################################################################################
+cols_set_nsvb_province <- function(df) {
+  # PROVINCE check
+  if(any(stringr::str_equal(names(df), "PROVINCE"))){
+    df <- df %>% dplyr::mutate( PROVINCE = stringr::str_remove_all(as.character(PROVINCE),"\\s+") )
+  }else if(any(stringr::str_equal(names(df), "province"))){
+    df <- df %>% dplyr::mutate( PROVINCE = stringr::str_remove_all(as.character(province),"\\s+") )
+  }else if(any(stringr::str_equal(names(df), "fia_ecoprovince"))){
+    df <- df %>% dplyr::mutate( PROVINCE = stringr::str_remove_all(as.character(fia_ecoprovince),"\\s+") )
+  }else if(
+    inherits(df,"sf")
+  ) {
+    df <- get_fia_ecoprovince(tree_list = df)
+    df <- df %>% dplyr::mutate( PROVINCE = stringr::str_remove_all(as.character(fia_ecoprovince),"\\s+") )
+  }else{
+    stop(paste0(
+      "the data does not contain the columns `PROVINCE` or `fia_ecoprovince`"
+      , "\n .... at least one of these columns must be present and have data"
+    ))
+  }
+  # it's possible that none of the tree records were within a valid ecoprovince
+  # even after matching with get_fia_ecoprovince()
+  check_df_cols_all_missing(df = df, col_names = "PROVINCE", all_numeric = F)
 
   ### !!!!!!!!!!!!!!!! could check against possible values from lookup table
 
@@ -208,6 +344,99 @@ cols_set_nsvb_stdorgcd <- function(df, default_val = NA){
 
   return(df)
 }
+######################################################################################################
+### function to set CULL depending on what's in the data
+######################################################################################################
+cols_set_nsvb_cull <- function(df, default_val = 0){
+  default_val <- dplyr::coalesce(as.numeric(default_val), 0)
+  # CULL check
+  if(any(stringr::str_equal(names(df), "CULL"))){
+    df <- df %>% dplyr::mutate(CULL = as.numeric(CULL))
+  }else if(any(stringr::str_equal(names(df), "cull"))){
+    df <- df %>% dplyr::mutate(CULL = as.numeric(cull))
+  }else if(T){ ### !!!! this just sets it to a default
+    df <- df %>% dplyr::mutate(CULL = default_val)
+  }else{
+    stop(paste0(
+      "the data does not contain the columns `CULL`"
+      , "\n .... at least one of these columns must be present and have data"
+    ))
+  }
+
+  ## CULL should be on 0-100 scale...check and fix if a user put it in on 0-1 scale (as decimals..)
+  df <-
+    df %>%
+    dplyr::ungroup() %>%
+    dplyr::mutate(
+      xxxx_not_na_zero = !is.na(CULL) & CULL != 0 # all values defined
+      , xxxx_has_dec = xxxx_not_na_zero & (CULL%%1 != 0) & (CULL<1) # defined values less than 1 that are decimals
+      # prop of vals with decimals
+      , xxxx_prop_dec = sum(xxxx_has_dec, na.rm = T) / sum(xxxx_not_na_zero, na.rm = T)
+      , xxxx_prop_dec = dplyr::coalesce(xxxx_prop_dec,0)
+      # if over half of defined values are less than one and have decimals, convert to 0-100 scale
+      , CULL = ifelse(
+        xxxx_prop_dec > 0.5
+        , CULL*100
+        , CULL
+      )
+      , CULL = dplyr::case_when(
+        CULL>100 ~ 100
+        , CULL<0 ~ 0
+        , T ~ CULL
+      )
+    ) %>%
+    # drop all temp cols
+    dplyr::select(-c(xxxx_not_na_zero,xxxx_has_dec,xxxx_prop_dec))
+
+  check_df_cols_all_missing(df = df, col_names = "CULL", all_numeric = T)
+
+  return(df)
+}
+######################################################################################################
+### function to set STATUSCD depending on what's in the data
+######################################################################################################
+cols_set_nsvb_statuscd <- function(df, default_val = 1L){
+  default_val <- dplyr::coalesce(default_val, 1L)
+  # STATUSCD check
+  if(any(stringr::str_equal(names(df), "STATUSCD"))){
+    df <- df
+  }else if(any(stringr::str_equal(names(df), "statuscd"))){
+    df <- df %>% dplyr::mutate(STATUSCD = statuscd)
+  }else if(T){ ### !!!! this just sets it to a default
+    df <- df %>% dplyr::mutate(STATUSCD = default_val)
+  }else{
+    stop(paste0(
+      "the data does not contain the columns `STATUSCD` or `statuscd`"
+      , "\n .... at least one of these columns must be present and have data"
+    ))
+  }
+
+  # check valid values
+  if(any( dplyr::coalesce(df$STATUSCD,0)%%1 != 0 )){stop("STATUSCD must be integer without decimal values")}
+  if(!all( df$STATUSCD %in% c(1,2,3,NA) )){stop("STATUSCD must be integer value of 1, 2, or 3")}
+
+  # do it as int
+  df <- df %>% dplyr::mutate(STATUSCD = dplyr::coalesce(as.integer(STATUSCD), default_val))
+
+  check_df_cols_all_missing(df = df, col_names = "STATUSCD", all_numeric = T)
+
+  return(df)
+}
+
+
+######################################################################################################
+# and a function that returns all of the variable names created in the trees_nsvb_volume_sound() function
+######################################################################################################
+get_col_names_trees_nsvb_volume_sound <- function() {
+  c(
+    "V_top_bk_Sound","V_mer_ib_Sound","V_mer_ib_Sound2","V_mer_bk_Sound","V_mer_ob_Sound"
+    ,"V_mer_ob_Sound2","V_stump_ib_Sound","V_stump_ob_Sound","V_tot_ib_Sound","V_stump_ib_Sound2"
+    ,"V_stump_ob_Sound2","V_tot_ib_Sound2","V_tot_bk_Sound","V_tot_ob_Sound","V_tot_bk_Sound2"
+    ,"V_tot_ob_Sound2","V_top_ob_Sound","V_top_ib_Sound","V_top_bk","V_miss_ob_Gross","V_miss_ib_Gross"
+    ,"V_miss_ib_Gross2","V_miss_bk_Gross","V_top_ib_Sound2","V_top_ob_Sound2","V_top_bk_Sound2"
+    ,"V_mer_ib_Sound3","V_stump_ib_Sound3","V_tot_ib_Sound3"
+  )
+}
 
 ######################################################################################################
 # and a function that returns all of the variable names created in the trees_nsvb_volume_gross() function
@@ -237,4 +466,28 @@ get_col_names_trees_nsvb_curated <- function() {
     ,"Wood_harm","W_foliage","W_foliage_red","W_mer_bk"
     ,"W_mer_ob","W_stump_bk","W_stump_ob","C","DRYBIO_TOP"
   )
+}
+######################################################################################################
+# generate a fake spatial tree list for testing
+######################################################################################################
+get_sample_trees_sf <- function(nrows = 13, add_westfall_cols = F) {
+  tl <- dplyr::tibble(
+      treeID = c(1:nrows)
+      , x = rnorm(n=nrows, mean = 458064, sd = 11)
+      , y = rnorm(n=nrows, mean = 4450074, sd = 11)
+    ) |>
+    sf::st_as_sf(coords = c("x", "y"), crs = 32613)
+
+  if(add_westfall_cols){
+    hh <- dplyr::slice_sample(
+      westfall_tree_data
+      , n = nrows
+      , replace = (nrow(westfall_tree_data) < nrows)
+    )
+    return(
+      tl %>% dplyr::bind_cols(hh)
+    )
+  }
+  return(tl)
+
 }

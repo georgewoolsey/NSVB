@@ -2,51 +2,10 @@
 #'
 #' @description
 #' `trees_nsvb_volume_gross()` uses the input tree list to estimate NSVB gross
-#' volumne values. The tree list is required to have the following columns:
+#' volume values.
 #'
-#' * \[`ACTUALHT` | `actualht` | `tree_height_ft` | `tree_height_m`\] - numeric.
-#'  Actual height (standing portion only) in feet.
-#'  Merchantable volume requires actual height which is the measure of
-#'  the standing height not including any broken/missing top portion.
-#'    - if the input `tree_list` has one of: `ACTUALHT` | `actualht` | `tree_height_ft`
-#'      , that column will be used as-is and assume feet as the units
-#'    - if the input `tree_list` does not have one of those columns
-#'      but includes `tree_height_m`
-#'      , the metric units will be automatically converted to feet
-#' * \[`HT` | `ht`\] - numeric. Total height (standing plus broken top portion) in feet.
-#'  The derived height (`HT`)
-#'  is the standing height plus the missing top
-#'  height for trees with broken tops.
-#'    - if the input `tree_list` does not have one of `HT` | `ht`
-#'      but includes one of the `ACTUALHT` columns
-#'      , `HT` will be set to `ACTUALHT`
-#'      . This implies the standing height represents total height
-#'      without consideration for any broken/missing top portion
-#' * \[`DIA` | `dia` | `dbh_in` | `dbh_cm`\] - numeric.
-#'  Diameter at breast height in inches.
-#'    - if the input `tree_list` has one of: `DIA` | `dia` | `dbh_in`
-#'      , that column will be used as-is and assume inches as the units
-#'    - if the input `tree_list` does not have one of those columns
-#'      but includes `dbh_cm`
-#'      , the metric units will be automatically converted to inches
-#' * \[`SPCD` | `spcd`\] - numeric. FIA species code.
-#'  See: [https://usfs-public.box.com/v/FIA-TreeSpeciesList](https://usfs-public.box.com/v/FIA-TreeSpeciesList)
-#'  or: [https://research.fs.usda.gov/products/dataandtools/fia-datamart](https://research.fs.usda.gov/products/dataandtools/fia-datamart)
-#' * \[`DIVISION` | `division` | `fia_ecodivision`\] - character.
-#' FIA ecodivision code from (Cleland et al. 2007).
-#'    - if the input `tree_list` has one of the specified columns
-#'      , that column will be used
-#'    - if the input `tree_list` does not have one of the specified columns
-#'      and is spatial (i.e. class `sf`)
-#'      , the value will be automatically added by the function based
-#'      on a spatial overlay with data internal to the package.
-#' * \[`STDORGCD` | `stdorgcd`\] - numeric. Stand origin code for planted = `1` and
-#'  natural = `0` stands, or `NA` (the default).
-#'    - if the input `tree_list` has one of the specified columns
-#'      , that column will be used
-#'    - if the input `tree_list` does not have one of the specified columns
-#'      , the value will be determined using the `default_stdorgcd` function
-#'      argument which can be set to `NA`, the default value.
+#' ```{r, child = "man/rmd/shared-desc.Rmd"}
+#' ```
 #'
 #' @param tree_list A `data.frame` containing tree-level inventory records.
 #' See [Description](#description) section.
@@ -75,8 +34,6 @@
 #'   [Ecological Provinces (Feature Layer)](https://data-usfs.hub.arcgis.com/datasets/d158684b88ff4505b6b35f78873e6d04/about)
 #'   based on
 #'   Cleland et al. ([2007](https://doi.org/10.2737/WO-GTR-76D)).
-#'
-#' @seealso [get_nsvb()] for related calculations.
 #'
 #' @examples
 #' \dontrun{
@@ -113,8 +70,6 @@ trees_nsvb_volume_gross <- function(
   , default_stdorgcd = NA
   , curated_cols = F
 ){
-  # add check for fia_ecodivisions_sf like checks for treemap data
-  maybe_include_fia_ecoprovinces_sf <- NULL
 
   # save name for later
   orig_names_temp <- names(tree_list)
@@ -125,7 +80,7 @@ trees_nsvb_volume_gross <- function(
     cols_set_nsvb_dia() %>%
     cols_set_nsvb_height() %>%
     cols_set_nsvb_spcd() %>%
-    cols_set_nsvb_division(my_fia_ecoprovinces_sf = maybe_include_fia_ecoprovinces_sf) %>%
+    cols_set_nsvb_division() %>%
     cols_set_nsvb_stdorgcd(default_val = default_stdorgcd)
 
   req_cols_temp <- c("HT", "ACTUALHT", "DIA", "SPCD", "DIVISION", "STDORGCD")
@@ -240,7 +195,7 @@ trees_nsvb_volume_gross <- function(
     tree_list_w_nsvb %>%
     dplyr::ungroup() %>%
     # 1. Gross total stem wood volume, inside bark:
-    dplyr::left_join(spp_vol_ib_all, by = nsvb_join_cols_temp) %>%
+    dplyr::left_join(spp_vol_ib_all, by = nsvb_join_cols_temp, relationship = "many-to-one") %>%
     ### !!!!!!!!!!!!!!!!! GW add ###
     dplyr::rows_patch(spp_vol_ib_all_div_spcd_gw, by = c("DIVISION","SPCD"), unmatched = "ignore") %>%
     ### !!!!!!!!!!!!!!!!! GW add end ###

@@ -1,0 +1,45 @@
+The input tree list (`tree_list`) is required to have the following columns:
+
+* \[`ACTUALHT` | `actualht` | `tree_height_ft` | `tree_height_m`\] - numeric.
+ Actual height (standing portion only) in feet.
+ Merchantable volume requires actual height which is the measure of
+ the standing height not including any broken/missing top portion.
+   - if the input `tree_list` has one of: `ACTUALHT` | `actualht` | `tree_height_ft`
+     , that column will be used as-is and assume feet as the units
+   - if the input `tree_list` does not have one of those columns
+     but includes `tree_height_m`
+     , the metric units will be automatically converted to feet
+* \[`HT` | `ht`\] - numeric. Total height (standing plus broken top portion) in feet.
+ The derived height (`HT`)
+ is the standing height plus the missing top
+ height for trees with broken tops.
+   - if the input `tree_list` does not have one of `HT` | `ht`
+     but includes one of the `ACTUALHT` columns
+     , `HT` will be set to `ACTUALHT`
+     . This implies the standing height represents total height
+     without consideration for any broken/missing top portion
+* \[`DIA` | `dia` | `dbh_in` | `dbh_cm`\] - numeric.
+ Diameter at breast height in inches.
+   - if the input `tree_list` has one of: `DIA` | `dia` | `dbh_in`
+     , that column will be used as-is and assume inches as the units
+   - if the input `tree_list` does not have one of those columns
+     but includes `dbh_cm`
+     , the metric units will be automatically converted to inches
+* \[`SPCD` | `spcd`\] - numeric. FIA species code.
+ See: [https://usfs-public.box.com/v/FIA-TreeSpeciesList](https://usfs-public.box.com/v/FIA-TreeSpeciesList)
+ or: [https://research.fs.usda.gov/products/dataandtools/fia-datamart](https://research.fs.usda.gov/products/dataandtools/fia-datamart)
+* \[`DIVISION` | `division` | `fia_ecodivision`\] - character.
+FIA ecodivision code from (Cleland et al. 2007).
+   - if the input `tree_list` has one of the specified columns
+     , that column will be used
+   - if the input `tree_list` does not have one of the specified columns
+     and is spatial (i.e. class `sf`)
+     , the value will be automatically added by the function based
+     on a spatial overlay with data internal to the package.
+* \[`STDORGCD` | `stdorgcd`\] - numeric. Stand origin code for planted = `1` and
+ natural = `0` stands, or `NA` (the default).
+   - if the input `tree_list` has one of the specified columns
+     , that column will be used
+   - if the input `tree_list` does not have one of the specified columns
+     , the value will be determined using the `default_stdorgcd` function
+     argument which can be set to `NA`, the default value.

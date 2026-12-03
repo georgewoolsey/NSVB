@@ -25,7 +25,9 @@ then that particular row will have \code{NA} for the NSVB attributes
 }
 \description{
 \code{trees_nsvb_volume_gross()} uses the input tree list to estimate NSVB gross
-volumne values. The tree list is required to have the following columns:
+volume values.
+
+The input tree list (\code{tree_list}) is required to have the following columns:
 \itemize{
 \item [\code{ACTUALHT} | \code{actualht} | \code{tree_height_ft} | \code{tree_height_m}] - numeric.
 Actual height (standing portion only) in feet.
@@ -127,7 +129,4 @@ Forest Inventory and Analysis (FIA).
 based on
 Cleland et al. (\href{https://doi.org/10.2737/WO-GTR-76D}{2007}).
 }
-}
-\seealso{
-\code{\link[=get_nsvb]{get_nsvb()}} for related calculations.
 }

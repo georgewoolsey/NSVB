@@ -794,12 +794,14 @@ fia_ecoprovinces_sf <-
   dplyr::filter(sf::st_is_valid(.)) %>%
   dplyr::ungroup()
 
-### fia_ecodivisions_sf
-fia_ecodivisions_sf <-
-  fia_ecoprovinces_sf %>%
-  dplyr::group_by(fia_ecodivision,fia_ecodivision_desc) %>%
-  dplyr::summarise(.groups = "drop") %>%
-  dplyr::ungroup()
+# ### we actually don't need to include this with the package
+# # since fia_ecoprovinces_sf includes both the province and division
+# ### fia_ecodivisions_sf
+# fia_ecodivisions_sf <-
+#   fia_ecoprovinces_sf %>%
+#   dplyr::group_by(fia_ecodivision,fia_ecodivision_desc) %>%
+#   dplyr::summarise(.groups = "drop") %>%
+#   dplyr::ungroup()
 
 
 # fia_ecoprovinces_sf %>% dplyr::glimpse()
@@ -857,7 +859,7 @@ usethis::use_data(
     , spp_live
     , spp_dead
     , fia_ecoprovinces_sf
-    , fia_ecodivisions_sf
+    # , fia_ecodivisions_sf
   # all the data objects in a single call
   , internal = TRUE
   , overwrite = TRUE

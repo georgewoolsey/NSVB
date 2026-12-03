@@ -31,7 +31,7 @@ system for the United States. Gen. Tech. Rep. WO-104.
 westfall_tree_data
 }
 \description{
-Examp tree records from Westfall et al. (2024) used for testing
+Example tree records from Westfall et al. (2024) used for testing
 and demonstrating NSVB volume, biomass, and carbon estimates.
 }
 \keyword{datasets}
