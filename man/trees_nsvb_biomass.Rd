@@ -226,9 +226,10 @@ A few notes regarding \code{CR} (compacted crown ratio) and the NSVB biomass cal
  # huh?
  dplyr::glimpse(westfall_tree_data_nsvb_biomass)
  # notice, the `westfall_tree_data` does not already have the
- # NSVB gross volume estimates and
+ # NSVB gross or sound volume estimates and
  # `trees_nsvb_biomass()` automatically calculated those values
- # by calling `trees_nsvb_volume_gross()` without additional user input
+ # by calling `trees_nsvb_volume_gross()` and
+ # by calling `trees_nsvb_volume_sound()` without additional user input
  dplyr::glimpse(westfall_tree_data)
  # that is so many columns, what if we just get the curated list?
  westfall_tree_data_nsvb_biomass <-
@@ -240,29 +241,16 @@ A few notes regarding \code{CR} (compacted crown ratio) and the NSVB biomass cal
      data = westfall_tree_data_nsvb_biomass
      , mapping = ggplot2::aes(
        x = ACTUALHT
-       , fill = as.factor(SPCD)
+       , color = as.factor(SPCD)
      )
    ) +
    ggplot2::geom_point(
-     mapping = ggplot2::aes(y = V_tot_ib_Gross, shape = "gross")
-     , size = 4, alpha = 0.7
+     mapping = ggplot2::aes(y = AGB_pred_red)
+     , size = 4
    ) +
-   ggplot2::geom_point(
-     mapping = ggplot2::aes(y = V_tot_ib_biomass, shape = "biomass")
-     , size = 4, alpha = 0.7
-   ) +
-   ggplot2::scale_shape_manual(
-     values = c("gross" = 21, "biomass" = 22)
-   ) +
-   ggplot2::scale_fill_brewer(palette = "Dark2") +
-   ggplot2::labs(
-     fill = "SPCD", shape = "Volume Type"
-     , y = "cubic-foot volume"
-   ) +
-   ggplot2::theme_light() +
-   ggplot2::guides(
-     fill = ggplot2::guide_legend(override.aes = list(shape = 21))
-   )
+   ggplot2::scale_color_brewer(palette = "Dark2") +
+   ggplot2::labs(color = "SPCD") +
+   ggplot2::theme_light()
 }
 
 }
