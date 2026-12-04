@@ -5,14 +5,18 @@ testthat::test_that("trees_nsvb_biomass() returns a data.frame", {
 
   ## fails when missing cols
   testthat::expect_error(
-    trees_nsvb_biomass(
-      tree_list = dplyr::select(westfall_tree_data,-DIA)
-    )
+    suppressWarnings(suppressMessages({
+      trees_nsvb_biomass(
+        tree_list = dplyr::select(westfall_tree_data,-DIA)
+      )
+    }))
   )
   testthat::expect_error(
-    trees_nsvb_biomass(
-      tree_list = dplyr::select(westfall_tree_data,-c(ACTUALHT))
-    )
+    suppressWarnings(suppressMessages({
+      trees_nsvb_biomass(
+        tree_list = dplyr::select(westfall_tree_data,-c(ACTUALHT))
+      )
+    }))
   )
   testthat::expect_no_error(
     suppressWarnings(suppressMessages({

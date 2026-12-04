@@ -819,6 +819,120 @@ fia_ecoprovinces_sf <-
 ######################################################################################################
 ### Westfall et al. (2024) example tree data
 ######################################################################################################
+
+######################################################################################################
+#### define the table based on README at https://github.com/mbrussell/NSVB
+#### and filling in gaps using descriptions from Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104))
+######################################################################################################
+# in FIADB or NSVB primary metric list
+curated_cols_temp <- c(
+    "V_mer_bk_Gross","V_mer_ib_Gross","V_saw_bk_Gross","V_saw_ib_Gross"
+    ,"V_stump_bk_Gross","V_stump_ib_Gross","V_top_bk_Gross","V_top_ib_Gross"
+    ,"V_tot_bk_Gross","V_tot_ib_Gross","V_mer_bk_Sound","V_mer_ib_Sound"
+    ,"V_stump_ib_Sound","V_top_bk_Sound","V_top_ib_Sound","V_tot_bk_Sound"
+    ,"V_tot_ib_Sound","AGB_pred","AGB_pred_red","Bark_harm","Branch_harm"
+    ,"Wood_harm","W_foliage","W_foliage_red","W_mer_bk"
+    ,"W_mer_ob","W_stump_bk","W_stump_ob","C","DRYBIO_TOP"
+  )
+
+nsvb_data_desc <-
+dplyr::tribble(
+  ~name, ~description, ~fia_db_abbr, ~units
+    , "V_tot_ib_Gross", "Gross cubic-foot total-stem wood volume", "VOLTSGRS", "cubic feet"
+    , "V_tot_bk_Gross", "Gross cubic-foot total-stem bark volume", "VOLTSGRS_BARK", "cubic feet"
+    , "V_tot_ob_Gross", "Gross cubic-foot total outside-bark volume (`V_tot_ib_Gross` + `V_tot_bk_Gross`)", NA, "cubic feet"
+    , "hm", "Merchantable height to a 4.0 inch top", NA, "feet"
+    , "R_1", "Proportion of volume to 1 foot (i.e., stump)", NA, "proportion [0,1]"
+    , "R_m", "Proportion of volume to the merchantable height (i.e., 4.0 inches) for trees with a DBH >= 5 inches", NA, "proportion [0,1]"
+    , "R_m_2", "Proportion of volume to the merchantable height (i.e., 4.0 inches) for all trees (no DBH limit)", NA, "proportion [0,1]"
+    , "V_mer_ib_Gross", "Gross cubic-foot merchantable stem wood volume, inside bark", "VOLCFGRS", "cubic feet"
+    , "V_mer_ob_Gross", "Gross cubic-foot merchantable stem wood volume, outside bark (`V_mer_ib_Gross` + `V_mer_bk_Gross`)", NA, "cubic feet"
+    , "V_mer_bk_Gross", "Gross cubic-foot merchantable stem bark volume", "VOLCFGRS_BARK", "cubic feet"
+    , "hm_saw", "Merchantable height to a top diameter threshold based on hardwood/softwood used to delineate the sawlog portion of the stem", NA, "feet" ## not explicitly noted in westfall
+    , "R_s", "Proportion of volume to sawlog top (7.0 inches for softwoods; 9.0 inches for hardwoods)", NA, "proportion [0,1]"
+    , "V_saw_ib_Gross", "Gross cubic-foot wood volume in the sawlog portion of a sawtimber tree, inside bark", "VOLCSGRS", "cubic feet"
+    , "V_saw_ob_Gross", "Gross cubic-foot wood volume in the sawlog portion of a sawtimber tree, outside bark (`V_saw_ib_Gross` + `V_saw_bk_Gross`)", NA, "cubic feet"
+    , "V_saw_bk_Gross", "Gross cubic-foot volume in the sawlog stem bark", NA, "cubic feet"
+    , "V_stump_ob_Gross", "Gross cubic-foot stump wood volume, outside bark (`V_stump_ib_Gross` + `V_stump_bk_Gross`)", NA, "cubic feet"
+    , "V_stump_ib_Gross", "Gross cubic-foot stump wood volume, inside bark", "VOLCFGRS_STUMP", "cubic feet"
+    , "V_stump_bk_Gross", "Gross cubic-foot stump bark volume", "VOLCFGRS_STUMP_BARK", "cubic feet"
+    , "V_top_ob_Gross", "Gross cubic-foot stem-top wood volume, outside bark (`V_top_ib_Gross` + `V_top_bk_Gross`)", NA, "cubic feet"
+    , "V_top_ib_Gross", "Gross cubic-foot stem-top wood volume, inside bark", "VOLCFGRS_TOP", "cubic feet"
+    , "V_top_bk_Gross", "Gross cubic-foot stem-top bark volume at the threshold", "VOLCFGRS_TOP_BARK", "cubic feet"
+    , "V_top_bk_Sound", "Sound cubic-foot stem-top bark volume", "VOLCFSND_TOP_BARK", "cubic feet"
+    , "V_mer_ib_Sound", "Sound cubic-foot stem wood volume, inside bark", "VOLCFSND", "cubic feet"
+    , "V_mer_bk_Sound", "   Sound cubic-foot stem bark volume", "VOLCFSND_BARK", "cubic feet"
+    , "V_mer_ob_Sound", "Sound cubic-foot stem wood volume, outside bark (`V_mer_ib_Sound` + `V_mer_bk_Sound`)", NA, "cubic feet"
+    , "V_stump_ib_Sound", "Sound cubic-foot stump wood volume, inside bark", "VOLCFSND_STUMP", "cubic feet"
+    , "V_stump_ob_Sound", "Sound cubic-foot stump wood volume, outside bark (`V_stump_ib_Sound` + `V_stump_bk_Gross`)", NA, "cubic feet"
+    , "V_tot_ib_Sound", "Sound cubic-foot total-stem wood volume, inside bark", "VOLTSSND", "cubic feet"
+    , "V_tot_bk_Sound", "Sound cubic-foot total-stem bark volume", "VOLTSSND_BARK", "cubic feet"
+    , "V_tot_ob_Sound", "Sound cubic-foot total-stem wood volume, outside bark (`V_tot_ib_Sound` + `V_tot_bk_Sound`)", NA, "cubic feet"
+    , "V_top_ob_Sound", "Sound cubic-foot stem-top wood volume, outside bark", NA, "cubic feet"
+    , "V_top_ib_Sound", "Sound cubic-foot stem-top wood volume, inside bark", "VOLCFSND_TOP", "cubic feet"
+    , "V_top_bk", "Stem-top bark volume (`V_top_ob_Sound` - `V_top_ib_Sound`)", NA, "cubic feet"
+    , "V_miss_ob_Gross", "Gross cubic-foot missing top wood volume, outside bark (`V_miss_ib_Gross` + `V_miss_bk_Gross`)", NA, "cubic feet"
+    , "V_miss_ib_Gross", "Gross cubic-foot missing top wood volume, inside bark", NA, "cubic feet"
+    , "V_miss_bk_Gross", "Gross cubic-foot missing top bark volume", NA, "cubic feet"
+    , "W_tot_ib", "Total stem wood dry weight in pounds (inside bark) computed by converting wood volume to weight based on the wood density (specific gravity) and the weight of a cubic foot of water (62.4 lb/ft3)", NA, "pounds"
+    , "W_tot_ib_red", "Total stem wood dry weight in pounds reduced due to cull and decay, inside bark", NA, "pounds"
+    , "W_tot_bk", "Total stem bark dry weight in pounds", NA, "pounds"
+    , "W_branch", "Total branch dry weight in pounds", NA, "pounds"
+    , "CR_H", "Adjusted crown ratio for a tree with a broken top as a proportion of the tree's derived height (`HT`)", NA, "proportion [0,1]"
+    , "W_tot_bk_red", "Total stem bark dry weight in pounds reduced for dead status and broken top portion", NA, "pounds"
+    , "W_branch_red", "Total branch dry weight in pounds reduced for dead status and broken top portion", NA, "pounds"
+    , "Branch_Rem", "The proportion of the branch volume that remains on a tree with a broken top", NA, "proportion [0,1]"
+    , "AGB_pred", "Aboveground dry biomass of wood and bark predicted via allometry based on species and ecological conditions", "DRYBIO_AG", "pounds"
+    , "AGB_comp_red", "Aboveground dry biomass sum of the three components: `W_tot_ib_red`, `W_tot_bk_red`, `W_branch_red`", NA, "pounds"
+    , "AGB_reduce", "A reduction factor used to modify aboveground dry biomass of wood and bark (`AGB_pred`) to account for any component rot or loss", NA, "proportion"
+    , "AGB_pred_red", "Aboveground dry biomass of wood and bark reduced to account for any component rot or loss (`AGB_pred_red = Wood_harm + Bark_harm + Branch_harm`)", NA, "pounds"
+    , "AGB_diff", "The difference in aboveground dry biomass between the predicted ", NA, "pounds"
+    , "Wood_harm", "Dry biomass of wood in the total stem (a component of `AGB_pred_red`)", "DRYBIO_STEM", "pounds"
+    , "Bark_harm", "Dry biomass of bark in the total stem (a component of `AGB_pred_red`)", "DRYBIO_STEM_BARK", "pounds"
+    , "Branch_harm", "Dry biomass of branches (a component of `AGB_pred_red`)", "DRYBIO_BRANCH", "pounds"
+    , "W_foliage", "Total foliage dry weight in pounds", "DRYBIO_FOLIAGE", "pounds"
+    , "Foliage_Rem", "The proportion of the foliage that remains on a live tree with a broken top", NA, "proportion [0,1]"
+    , "W_foliage_red", "Total foliage dry weight in pounds reduced for dead status and broken top portion", NA, "pounds"
+    , "WDSG_Adj", "Adjusted wood density (specific gravity) based on the harmonized total stem wood weight and the predicted total stem wood volume", NA, "unitless ratio of wood density to the density of water"
+    , "BKSG_Adj", "Adjusted bark density (specific gravity) based on the harmonized total stem bark weight and the predicted total stem bark volume", NA, "unitless ratio of bark density to the density of water"
+    , "W_mer_ib", "Dry biomass of wood in the merchantable bole, inside bark", NA, "pounds"
+    , "W_mer_bk", "Dry biomass of bark in the merchantable bole", "DRYBIO_BOLE_BARK", "pounds"
+    , "W_mer_ob", "Dry biomass of wood in the merchantable bole, outside bark (`W_mer_ib` + `W_mer_bk`)", "DRYBIO_BOLE", "pounds"
+    , "W_stump_ib", "Dry biomass of wood in the stump, inside bark", NA, "pounds" ## this DRYBIO_STUMP was incorrectly flipped in M.Russel
+    , "W_stump_bk", "Dry biomass of bark in the stump", "DRYBIO_STUMP_BARK", "pounds"
+    , "W_stump_ob", "Dry biomass of wood in the stump, outside bark (`W_stump_ib` + `W_stump_bk`)", "DRYBIO_STUMP", "pounds" ## this DRYBIO_STUMP was incorrectly flipped in M.Russel
+    , "DRYBIO_TOP", "dry biomass in the top and branches of the tree", "DRYBIO_TOP", "pounds"
+    , "C", "Aboveground carbon content of the stem, bark, and branches (but not foliage) obtained via multiplication of species-specific C fraction by the aboveground dry biomass (`C = AGB_pred_red * C-fraction`)", "CARBON_AG", "pounds of carbon"
+) %>%
+dplyr::mutate(
+  units_lab = dplyr::case_when(
+    units == "cubic feet" ~ "cubic feet (volume)"
+    , units == "pounds" ~ "pounds (biomass)"
+    , T ~ units
+  )
+  , sorter = tolower(name) %>%
+    stringr::str_extract(
+      "^(agb_pred|w_)|(sound|gross|harm)$"
+      # "(sound|gross|harm|agb_pred_red|agb_pred)$"
+    ) %>%
+    stringr::str_replace("agb_pred_red","harm") %>%
+    stringr::str_replace("agb_pred","harm") %>%
+    stringr::str_replace("w_foliage_red","harmzzz") %>%
+    stringr::str_replace("w_foliage","harmzzz")
+  , is_primary_or_fia = name %in% curated_cols_temp
+) %>%
+dplyr::arrange(
+  units, sorter, name, is_primary_or_fia
+) %>%
+dplyr::select(-c(sorter))
+
+# nsvb_data_desc %>% dplyr::glimpse()
+
+
+
+######################################################################################################
+### Westfall et al. (2024) example tree data
+######################################################################################################
 westfall_tree_data <-
   dplyr::tribble(
     ~EXAMPLE, ~DIVISION, ~PROVINCE, ~STDORGCD, ~SPCD, ~DIA, ~HT, ~ACTUALHT, ~CR, ~CULL, ~DECAYCD, ~STATUSCD,
@@ -868,6 +982,7 @@ usethis::use_data(
 # make westfall_tree_data external
 usethis::use_data(
   westfall_tree_data
+  , nsvb_data_desc
   , internal = FALSE
   , overwrite = TRUE
   , compress = "xz"

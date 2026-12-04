@@ -310,9 +310,16 @@ cols_set_nsvb_province <- function(df) {
       , "\n .... at least one of these columns must be present and have data"
     ))
   }
+
   # it's possible that none of the tree records were within a valid ecoprovince
   # even after matching with get_fia_ecoprovince()
-  check_df_cols_all_missing(df = df, col_names = "PROVINCE", all_numeric = F)
+
+  ## PROVINCE is only used for dead trees with, broken tops from Table S11:
+  ## "Mean crown ratio (CR) percentage by
+  ##    ecoprovince and hardwood vs. softwood species classification."
+  ## ....
+  ## since these are rare cases, we'll exempt province from the all missing check
+  # check_df_cols_all_missing(df = df, col_names = "PROVINCE", all_numeric = F)
 
   ### !!!!!!!!!!!!!!!! could check against possible values from lookup table
 

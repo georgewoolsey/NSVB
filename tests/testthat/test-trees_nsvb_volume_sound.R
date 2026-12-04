@@ -5,14 +5,18 @@ testthat::test_that("trees_nsvb_volume_sound() returns a data.frame", {
 
   ## fails when missing cols
   testthat::expect_error(
-    trees_nsvb_volume_sound(
-      tree_list = dplyr::select(westfall_tree_data,-DIA)
-    )
+    suppressWarnings(suppressMessages({
+      trees_nsvb_volume_sound(
+        tree_list = dplyr::select(westfall_tree_data,-DIA)
+      )
+    }))
   )
   testthat::expect_error(
-    trees_nsvb_volume_sound(
-      tree_list = dplyr::select(westfall_tree_data,-ACTUALHT)
-    )
+    suppressWarnings(suppressMessages({
+      trees_nsvb_volume_sound(
+        tree_list = dplyr::select(westfall_tree_data,-ACTUALHT)
+      )
+    }))
   )
   testthat::expect_no_error(
     suppressWarnings(suppressMessages({

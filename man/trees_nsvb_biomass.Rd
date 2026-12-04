@@ -136,7 +136,7 @@ argument which assumes all trees have no cull (\code{0}) by default.
 In addition to the tree-level information required in
 \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}}, calculating biomass also requires:
 \itemize{
-\item [\code{DECAYCD} | \code{decaycd}] - numeric. Decay class code indicating the stage of decay in a standing dead tree. This value determines modifications only for standing dead trees and can take on values 1-5. For live trees, users can leave this value as \code{NA}, or set to \code{0}. See \href{#details}{Details} section for a full description of the codes from the \href{https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi}{FIADB user guide}.
+\item [\code{DECAYCD} | \code{decaycd}] - numeric. Decay class code indicating the stage of decay in a standing dead tree. This value determines modifications only for standing dead trees and can take on values 1-5. For live trees, users can leave this value as \code{NA}, or set to \code{0}. See \href{https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi}{FIADB user guide} for a full description of the codes.
 \item [\code{CR} | \code{cr}] - numeric. Compacted crown ratio, on a scale from 0 to 100 (percentage points). From the \href{https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi}{FIADB user guide}: The percent of the tree bole supporting live, healthy foliage (the crown is ocularly compacted to fill in gaps) when compared to actual length (ACTUALHT).
 \itemize{
 \item if the input \code{tree_list} has one of the specified columns
@@ -151,71 +151,20 @@ as \code{(ACTUALHT-CBH)/ACTUALHT*100}:
 \item if the input \code{tree_list} does not have one of the specified columns
 , the value will be determined using the \code{default_cr} function
 argument which is set to \code{NA} by default.
-See \href{#details}{Details} section for a full description of the
-implications of having tree-level \code{CR} or the \code{default_cr} parameter
-set to \code{NA}.
+See \code{vignette("crown_ratio_overview", package = "nsvb")} for a
+detailed breakdown of how the \code{CR} value affects the returned dataset.
 }
 }
 }
 \details{
-\strong{Prerequisites}
-
-\code{trees_nsvb_biomass()} requires that all NSVB calculations from \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}} are available in the input tree list. To enhance the usability of the package, \code{trees_nsvb_biomass()} automatically checks for the required columns and implements both \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}} if needed. This means that users desiring NSVB biomass estimates need only run \code{trees_nsvb_biomass()} as a single-step solution.
-
-\strong{Required Tree-Level Information Expanded}
-\itemize{
-\item [\code{DECAYCD} | \code{decaycd}] - numeric. Decay class code indicating the stage of decay in a standing dead tree. This value determines modifications only for standing dead trees and can take on values 1-5. For live trees, users can leave this value as \code{NA}, or set to \code{0}. From the \href{https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi}{FIADB user guide}, valid values include:
-\itemize{
-\item \code{1} = All limbs and branches are present; the top of the crown is still present; all bark remains; sapwood is intact, with minimal decay; heartwood is sound and hard.
-\item \code{2} = There are few limbs and no fine branches; the top may be broken; a variable amount of bark remains; sapwood is sloughing with advanced decay; heartwood is sound at base but beginning to decay in the outer part of the upper bole.
-\item \code{3} = Only limb stubs exist; the top is broken; a variable amount of bark remains; sapwood is sloughing; heartwood has advanced decay in upper bole and is beginning at the base.
-\item \code{4} = Few or no limb stubs remain; the top is broken; a variable amount of bark remains; sapwood is sloughing; heartwood has advanced decay at the base and is sloughing in the upper bole.
-\item \code{5} = No evidence of branches remains; the top is broken; <20 percent of the bark remains; sapwood is gone; heartwood is sloughing throughout.
-}
-\item [\code{CR} | \code{cr}] - numeric. Compacted crown ratio, on a scale from 0 to 100 (percentage points). From the \href{https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi}{FIADB user guide}: The percent of the tree bole supporting live, healthy foliage (the crown is ocularly compacted to fill in gaps) when compared to actual length (ACTUALHT).
-\itemize{
-\item if the input \code{tree_list} has one of the specified columns
-, that column will be used
-\item if the input \code{tree_list} does not have one of the specified columns \emph{but}
-has both of the following, then \code{CR} will be calculated automatically
-as \code{(ACTUALHT-CBH)/ACTUALHT*100}:
-\enumerate{
-\item a measure of crown base height (CBH): [\code{tree_cbh_m} | \code{tree_cbh_ft} | \code{cbh_m} | \code{cbh_ft}]
-\item a measure of tree standing height: [\code{ACTUALHT} | \code{actualht} | \code{tree_height_ft} | \code{tree_height_m}]
-}
-\item if the input \code{tree_list} does not have one of the specified columns
-, the value will be determined using the \code{default_cr} function
-argument which is set to \code{NA} by default.
-See \href{#details}{Details} section for a full description of the
-implications of having tree-level \code{CR} or the \code{default_cr} parameter
-set to \code{NA}.
-}
-}
-
-\strong{Implications of \code{CR} Value}
-
-A few notes regarding \code{CR} (compacted crown ratio) and the NSVB biomass calculations presented in Westfall et al. (\href{#references}{2024}):
-\itemize{
-\item \code{CR} can be set to \code{NA} for all trees without resulting in a calculation error. That is, the \code{trees_nsvb_biomass()} process will still execute based on NSVB handling of \code{CR}
-\itemize{
-\item for dead (\code{STATUSCD == 2}), broken-top trees in which \code{ACTUALHT != HT}, the \code{CR} value does not influence the calculation of any metrics:
-\itemize{
-\item \emph{Mean crown ratios of live trees based on FIA data are provided in table S11 for making branch and foliage weight deductions for dead trees with broken tops. Example 3 in the Results section provides additional information on using table S11.} (Westfall et al. \href{#references}{2024}, p. 6)
-}
-\item However, for live (\code{STATUSCD == 1}), broken-top trees in which \code{ACTUALHT != HT} incomplete calculations will be returned if \code{CR} is set to \code{NA}. For these cases, the following will be \code{NA}:
-\itemize{
-\item \code{W_branch_red}, \code{AGB_comp_red}, \code{AGB_reduce}, \code{AGB_pred_red}, \code{AGB_diff}, \code{Wood_harm}, \code{Bark_harm}, \code{Branch_harm}, \code{WDSG_Adj}, \code{BKSG_Adj}, \code{Foliage_Rem}, \code{W_foliage_red}, \code{W_mer_ib}, \code{W_mer_bk}, \code{W_mer_ob}, \code{W_stump_ib}, \code{W_stump_bk}, \code{W_stump_ob}, \code{DRYBIO_TOP}, \code{C}
-\item this is because a non-NA \code{CR} value is needed: \emph{Consulting the branch weight coefficient table (table S7b), use model 5 with the appropriate coefficients and WDSG value to estimate total branch weight. Subsequently, also use table 1 to account for...branches remaining due to the broken top (BranchRem). The latter adjustment requires consulting the crown ratio table (table S11) to assume the proportion of the stem having branch wood, which indicates the expected crown ratio calculated from live trees by hardwood vs. softwood species classification and PROVINCE} (Westfall et al. \href{#references}{2024}, p. 19)
-\item Additionally: \emph{Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients to estimate total branch weight. Additionally, account for the branches remaining due to the broken top (BranchRem). The latter adjustment requires use of the observed crown ratio (CR = 30 percent) based on AH to standardize the CR value to H (CRH) and then assess the proportion of the branch wood still intact} (Westfall et al. \href{#references}{2024}, p. 24)
-}
-\item For trees without broken-tops in which \code{ACTUALHT == HT}, \code{CR} does not influence the calculation of any metrics.
-\itemize{
-\item for both live trees (\code{STATUSCD == 1}) and dead trees (\code{STATUSCD == 2}): \emph{Total branch weight can then be estimated using the appropriate model form and coefficients. Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients} (Westfall et al. \href{#references}{2024}, p. 10-11)
-\item Table S7a includes coefficients for predicting total branch biomass based on FIA species code (\code{SPCD}) and ecodivision
-\item \emph{Within-ecodivision biomass models for total aboveground, stem wood, stem bark, branch, and foliage biomass were developed for any species groups with at least 50 trees...For species with fewer than five trees, model 5, which incorporates published species-level wood specific gravity (WDSG) values (Miles and Smith 2009), was estimated for total aboveground and branch biomass by Jenkins group} (Westfall et al. \href{#references}{2024}, p. 3-4)
-}
-}
-}
+\code{trees_nsvb_biomass()} requires that all NSVB calculations
+from \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}}
+are available in the input tree list.
+To enhance the usability of the package, \code{trees_nsvb_biomass()}
+automatically checks for the required columns and
+implements both \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}}
+if needed. This means that users desiring NSVB biomass
+estimates need only run \code{trees_nsvb_biomass()} as a single-step solution.
 }
 \examples{
 \dontrun{
@@ -272,6 +221,8 @@ Cleland et al. (\href{https://doi.org/10.2737/WO-GTR-76D}{2007}).
 }
 }
 \seealso{
-\code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}}
+See \code{\link[=trees_nsvb_volume_gross]{trees_nsvb_volume_gross()}} and \code{\link[=trees_nsvb_volume_sound]{trees_nsvb_volume_sound()}}
 for calculations that are required prior to running \code{trees_nsvb_biomass()}.
+Also, see \code{vignette("crown_ratio_overview", package = "nsvb")} for a detailed
+breakdown of how the \code{CR} value affects the returned dataset.
 }

@@ -10,7 +10,7 @@ A \code{data.frame} with 4 rows and 12 variables:
 \item{EXAMPLE}{numeric. Example tree identifier (1 to 4).}
 \item{DIVISION}{character. Ecological division code.}
 \item{PROVINCE}{character. Ecological province code.}
-\item{STDORGCD}{numeric.Stand origin code for planted = \code{1} and natural = \code{0} stands, or \code{NA} (the default).}
+\item{STDORGCD}{numeric. Stand origin code for planted = \code{1} and natural = \code{0} stands, or \code{NA} (the default).}
 \item{SPCD}{numeric. FIA species code.}
 \item{DIA}{numeric. Diameter at breast height (inches).}
 \item{HT}{numeric. Total tree height (feet).}

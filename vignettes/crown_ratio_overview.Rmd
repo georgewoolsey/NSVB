@@ -1,0 +1,374 @@
+---
+title: "Implications of `CR` Value and Return Dataset Behavior"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Implications of `CR` Value and Return Dataset Behavior}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE
+  , message=F
+  , warning=F
+  # comment = "#>"
+)
+```
+
+In the `trees_nsvb_biomass()` function, the input tree list (`tree_list` argument) is required to have one of the following columns to represent crown ratio (CR) which is implemented in the NSVB calculations as follows:
+
+* `CR` | `cr` - numeric. Compacted crown ratio, on a scale from 0 to 100 (percentage points). From the [FIADB user guide](https://research.fs.usda.gov/understory/forest-inventory-and-analysis-database-user-guide-nfi): The percent of the tree bole supporting live, healthy foliage (the crown is ocularly compacted to fill in gaps) when compared to actual length (ACTUALHT).
+   - if the input `tree_list` has one of the specified columns
+     , that column will be used
+   - if the input `tree_list` does not have one of the specified columns *but* 
+     has both of the following, then `CR` will be calculated automatically 
+     as `(ACTUALHT-CBH)/ACTUALHT*100`:
+      1) a measure of crown base height (CBH): `tree_cbh_m` | `tree_cbh_ft` | `cbh_m` | `cbh_ft`
+      2) a measure of tree standing height: `ACTUALHT` | `actualht` | `tree_height_ft` | `tree_height_m`
+   - if the input `tree_list` does not have one of the specified columns
+     , the value will be determined using the `default_cr` function
+     argument which is set to `NA` by default.
+
+Here, our objective is to summarize how `CR` is used within the NSVB framework and discuss the implications of having tree-level `CR` or the `default_cr` parameter set to `NA`.
+
+## How `CR` is used within the NSVB framework
+
+The crown ratio value `CR` is used within the NSVB framework only to adjust the branch weight for broken-top (`ACTUALHT != HT`), live (`STATUSCD == 1`) trees to account for the branch wood missing (p. 24). For all other trees, CR — either provided directly or calculated from crown base height (CBH) and standing height — has no effect on predictions.
+
+Within the NSVB workflow, the `CR` for broken-top (`ACTUALHT != HT`), live (`STATUSCD == 1`) trees specifically influences the `Branch_Rem` ("BranchRem" in [Westfall et al. 2024](https://doi.org/10.2737/WO-GTR-104)) and subsequent `W_branch_red` ("Wbranchred") and all other values using this reduced branch weight value. These include the following values returned by `trees_nsvb_biomass()` which represent values calculated in the NSVB framework: 
+
+* Total aboveground biomass values (pounds): `AGB_comp_red`, `AGB_reduce`, `AGB_pred_red`, `AGB_diff`
+* Component biomass values (pounds): `Wood_harm`, `Bark_harm`, `Branch_harm`, `Foliage_Rem`, `W_foliage_red`, `W_mer_ib`, `W_mer_bk`, `W_mer_ob`, `W_stump_ib`, `W_stump_bk`, `W_stump_ob`, `DRYBIO_TOP`
+* Carbon values (pounds of carbon): `C`
+* Intermediate calculation values (various): `WDSG_Adj`, `BKSG_Adj`
+
+## Implications of `CR` Value
+
+In the `trees_nsvb_biomass()` function, `CR` can be set to `NA` for all trees without resulting in a calculation error. However, within the NSVB framework, the implications of differing values of `CR` for a tree that has otherwise the same measurements and conditions depends on the combination of tree live/dead status (`STATUSCD`) and whether or not the tree has a broken top (`ACTUALHT` versus `HT`) . Let's walk through the Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) four tree example and adjust the `CR` value to see the results. 
+
+In our implementation of the NSVB framework, we have made these example tree-level data available in `westfall_tree_data`
+
+```{r}
+# load the library
+library(nsvb)
+# load other libraries we'll use in the demo
+library(dplyr)
+library(kableExtra)
+# westfall example trees
+westfall_tree_data %>% 
+  kableExtra::kbl(
+    caption = "Four tree examples from Westfall et al. (2024)"
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+We'll focus our demonstration on select NSVB biomass estimates from Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) representing the crown proportion as implemented via the `trees_nsvb_biomass()` function. Full data descriptions can be found in `nsvb_data_desc`.
+
+```{r}
+# select cols
+select_cols <- c(
+  # tree data
+  "EXAMPLE", "CR"
+  # AGB
+  , "AGB_pred", "AGB_pred_red"
+  # COMPONENT
+  , "Branch_harm", "W_foliage", "W_foliage_red"
+)
+# what?
+nsvb_data_desc %>% 
+  dplyr::filter(name %in% select_cols) %>% 
+  dplyr::select(units_lab,name,description,fia_db_abbr) %>% 
+  kableExtra::kbl(
+    col.names = c(
+      "Units",  "Name", "Description", "FIADB attribute"
+    )
+    , escape = F
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>% # 
+  kableExtra::scroll_box(width = "100%") %>% 
+  # font
+  kableExtra::column_spec(1, bold = T) %>% 
+  # ref lab
+  kableExtra::collapse_rows(columns = 1, valign = "middle")
+```
+
+### Live trees without a broken top
+
+let's look at the implications of the `CR` value for live (`STATUSCD == 1`) trees without a broken top (`ACTUALHT == HT`), there are `r westfall_tree_data %>% dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% nrow()` trees in the Westfall example data with these conditions
+
+```{r}
+# westfall example trees
+westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% 
+  kableExtra::kbl(
+    caption = "Live trees without a broken top from Westfall et al. (2024)"
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+first, we'll check select NSVB biomass estimates as implemented via the `trees_nsvb_biomass()` function using the unchanged `CR` value from Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) which for these examples is `r westfall_tree_data %>% dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% dplyr::pull(CR) %>% unique() %>% paste(collapse = ", ")`
+
+```{r, results='asis'}
+# trees_nsvb_biomass
+live_no_bt_cr_na <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% 
+  trees_nsvb_biomass()
+# table that
+live_no_bt_cr_na %>%
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Live trees without a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with unchanged CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+Now, we'll set the `CR` value for these trees to `40` and `90` and estimate the same select NSVB crown-specific biomass values.
+
+```{r}
+# set CR to 40
+live_no_bt_cr_40 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% 
+  dplyr::mutate(CR = 40) %>% 
+  trees_nsvb_biomass()
+# set CR to 90
+live_no_bt_cr_90 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT == HT & STATUSCD == 1) %>% 
+  dplyr::mutate(CR = 90) %>% 
+  trees_nsvb_biomass()
+# table that
+dplyr::bind_rows(
+  live_no_bt_cr_na  
+  , live_no_bt_cr_40
+  , live_no_bt_cr_90
+) %>% 
+  dplyr::arrange(EXAMPLE) %>% 
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Live trees without a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with varying CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%") %>% 
+# font
+  kableExtra::column_spec(1, bold = T) %>% 
+  # ref lab
+  kableExtra::collapse_rows(columns = 1, valign = "middle")
+```
+
+Based on the NSVB framework outlined by Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)), we expect that the `CR` value *does not* influence the biomass estimates representing the crown proportion for live (`STATUSCD == 1`) trees without a broken top (`ACTUALHT == HT`).
+
+For trees without broken-tops in which `ACTUALHT == HT`, `CR` does not influence the calculation of any metrics. 
+
+>Within-ecodivision biomass models for total aboveground, stem wood, stem bark, branch, and foliage biomass were developed for any species groups with at least 50 trees...For species with fewer than five trees, model 5, which incorporates published species-level wood specific gravity (WDSG) values (Miles and Smith 2009), was estimated for total aboveground and branch biomass by Jenkins group (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 3-4)
+
+For both live trees (`STATUSCD == 1`) and dead trees (`STATUSCD == 2`) without broken tops, table S7a is used and includes coefficients for predicting total branch biomass based on FIA species code (`SPCD`) and ecodivision:
+
+>Total branch weight can then be estimated using the appropriate model form and coefficients. Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 10-11)
+
+### Dead trees with a broken top
+
+let's look at the implications of the `CR` value for dead (`STATUSCD == 2`) trees with a broken top (`ACTUALHT != HT`), there are `r westfall_tree_data %>% dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% nrow()` trees in the Westfall example data with these conditions
+
+```{r}
+# westfall example trees
+westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% 
+  kableExtra::kbl(
+    caption = "Dead trees with a broken top from Westfall et al. (2024)"
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+first, we'll check select NSVB biomass estimates as implemented via the `trees_nsvb_biomass()` function using the unchanged `CR` value from Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) which for these examples is `r westfall_tree_data %>% dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% dplyr::pull(CR) %>% unique() %>% paste(collapse = ", ")`
+
+```{r, results='asis'}
+# trees_nsvb_biomass
+dead_yes_bt_cr_na <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% 
+  trees_nsvb_biomass()
+# table that
+dead_yes_bt_cr_na %>%
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Dead trees with a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with unchanged CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+Now, we'll set the `CR` value for these trees to `40` and `90` and estimate the same select NSVB crown-specific biomass values.
+
+```{r}
+# set CR to 40
+dead_yes_bt_cr_40 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% 
+  dplyr::mutate(CR = 40) %>% 
+  trees_nsvb_biomass()
+# set CR to 90
+dead_yes_bt_cr_90 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 2) %>% 
+  dplyr::mutate(CR = 90) %>% 
+  trees_nsvb_biomass()
+# table that
+dplyr::bind_rows(
+  dead_yes_bt_cr_na  
+  , dead_yes_bt_cr_40
+  , dead_yes_bt_cr_90
+) %>% 
+  dplyr::arrange(EXAMPLE) %>% 
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Dead trees with a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with varying CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%") %>% 
+# font
+  kableExtra::column_spec(1, bold = T) %>% 
+  # ref lab
+  kableExtra::collapse_rows(columns = 1, valign = "middle")
+```
+
+Based on the NSVB framework outlined by Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)), we expect that the `CR` value *does not* influence the biomass estimates representing the crown proportion for dead (`STATUSCD == 2`) trees with a broken top (`ACTUALHT != HT`).
+
+For dead (`STATUSCD == 2`), broken-top trees in which `ACTUALHT != HT`, the `CR` value does not influence the calculation of any metrics:
+
+>Mean crown ratios of live trees based on FIA data are provided in table S11 for making branch and foliage weight deductions for dead trees with broken tops. Example 3 in the Results section provides additional information on using table S11. (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 6)
+
+in addition:
+
+>Subsequently, also use table 1 to account for the remaining dead tree branch proportion (BranchProp), dead tree wood density reduction (DensProp), and branches remaining due to the broken top (BranchRem). The latter adjustment requires consulting the crown ratio table (table S11) to assume the proportion of the stem having branch wood, which indicates the expected crown ratio calculated from live trees by hardwood vs. softwood species classification and PROVINCE. (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 19)
+
+### Live trees with a broken top
+
+let's look at the implications of the `CR` value for live (`STATUSCD == 1`) trees with a broken top (`ACTUALHT != HT`), there are `r westfall_tree_data %>% dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% nrow()` trees in the Westfall example data with these conditions
+
+```{r}
+# westfall example trees
+westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% 
+  kableExtra::kbl(
+    caption = "Live trees with a broken top from Westfall et al. (2024)"
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+first, we'll check select NSVB biomass estimates as implemented via the `trees_nsvb_biomass()` function using the unchanged `CR` value from Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)) which for these examples is `r westfall_tree_data %>% dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% dplyr::pull(CR) %>% unique() %>% paste(collapse = ", ")`
+
+```{r, results='asis'}
+# trees_nsvb_biomass
+live_yes_bt_cr_30 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% 
+  trees_nsvb_biomass()
+# table that
+live_yes_bt_cr_30 %>%
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Live trees with a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with unchanged CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%")
+```
+
+Now, we'll set the `CR` value for these trees to `40` and `90` and estimate the same select NSVB crown-specific biomass values.
+
+```{r}
+# set CR to NA
+live_yes_bt_cr_na <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% 
+  dplyr::mutate(CR = NA) %>% 
+  trees_nsvb_biomass()
+# set CR to 40
+live_yes_bt_cr_40 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% 
+  dplyr::mutate(CR = 40) %>% 
+  trees_nsvb_biomass()
+# set CR to 90
+live_yes_bt_cr_90 <- 
+  westfall_tree_data %>% 
+  dplyr::filter(ACTUALHT != HT & STATUSCD == 1) %>% 
+  dplyr::mutate(CR = 90) %>% 
+  trees_nsvb_biomass()
+# table that
+dplyr::bind_rows(
+  live_yes_bt_cr_na
+  , live_yes_bt_cr_30  
+  , live_yes_bt_cr_40
+  , live_yes_bt_cr_90
+) %>% 
+  dplyr::arrange(EXAMPLE) %>% 
+  dplyr::select(dplyr::all_of(c(select_cols))) %>% 
+  kableExtra::kbl(
+    caption = "Live trees with a broken top from Westfall et al. (2024)<br>resulting select biomass estimates with varying CR value"
+    , escape = F
+    , digits = 2
+  ) %>% 
+  kableExtra::kable_styling(font_size = 11.5, bootstrap_options = c("responsive", "condensed")) %>%
+  kableExtra::scroll_box(width = "100%") %>% 
+# font
+  kableExtra::column_spec(1, bold = T) %>% 
+  # ref lab
+  kableExtra::collapse_rows(columns = 1, valign = "middle")
+```
+
+Based on the NSVB framework outlined by Westfall et al. ([2024](https://doi.org/10.2737/WO-GTR-104)), we expect that the `CR` value *does* influence the biomass estimates representing the crown proportion for live (`STATUSCD == 1`) trees with a broken top (`ACTUALHT != HT`).
+
+For live (`STATUSCD == 1`), broken-top trees in which `ACTUALHT != HT`, incomplete calculations will be returned if `CR` is set to `NA`. For these cases, the following will be `NA`:
+
+* Total aboveground biomass values (pounds): `AGB_comp_red`, `AGB_reduce`, `AGB_pred_red`, `AGB_diff`
+* Component biomass values (pounds): `Wood_harm`, `Bark_harm`, `Branch_harm`, `Foliage_Rem`, `W_foliage_red`, `W_mer_ib`, `W_mer_bk`, `W_mer_ob`, `W_stump_ib`, `W_stump_bk`, `W_stump_ob`, `DRYBIO_TOP`
+* Carbon values (pounds of carbon): `C`
+* Intermediate calculation values (various): `WDSG_Adj`, `BKSG_Adj`
+
+This is because a non-NA `CR` value is needed for live (`STATUSCD == 1`), broken-top (`ACTUALHT != HT`) trees:
+
+>Consulting the branch weight coefficient table (table S7b), use model 5 with the appropriate coefficients and WDSG value to estimate total branch weight. Subsequently, also use table 1 to account for...branches remaining due to the broken top (BranchRem). The latter adjustment requires consulting the crown ratio table (table S11) to assume the proportion of the stem having branch wood, which indicates the expected crown ratio calculated from live trees by hardwood vs. softwood species classification and PROVINCE (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 19)
+
+additionally: 
+
+>Consulting the branch weight coefficient table (table S7a), use model 1 with the appropriate coefficients to estimate total branch weight. Additionally, account for the branches remaining due to the broken top (BranchRem). The latter adjustment requires use of the observed crown ratio (CR = 40 percent) based on AH to standardize the CR value to H (CRH) and then assess the proportion of the branch wood still intact (Westfall et al. [2024](https://doi.org/10.2737/WO-GTR-104), p. 24)
+
+```{r, include=F, eval=T}
+remove(list = ls())
+gc()
+```
+
+```{r, include = F, eval=F}
+# other notes for potential inclusion
+
+# >Allometric models were developed for the following volume and biomass measurements: total stem wood volume, total stem bark volume, total branch wood and bark biomass, total aboveground biomass (without foliage), and total foliage biomass. (p. 4)
+# 
+# NSVB predicts "dry weight" in it's total foliage biomass estimations (p. 8). 
+# 
+# Consulting the foliage weight coefficient table (table S9) indicates the use of model 2 with the appropriate coefficients: 
+# 
+# $$
+# W_{foliage} = a \times k^{(b – b_{1})} \times D^{b_{1}} \times H^c
+# $$
+# 
+
+```
+

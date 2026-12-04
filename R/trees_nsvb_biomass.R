@@ -26,11 +26,19 @@
 #' @inherit trees_nsvb_volume_gross references
 #'
 #' @details
-#' ```{r, child = "man/rmd/shared-desc_biomass2.Rmd"}
-#' ```
+#' `trees_nsvb_biomass()` requires that all NSVB calculations
+#' from [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()]
+#' are available in the input tree list.
+#' To enhance the usability of the package, `trees_nsvb_biomass()`
+#' automatically checks for the required columns and
+#' implements both [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()]
+#' if needed. This means that users desiring NSVB biomass
+#' estimates need only run `trees_nsvb_biomass()` as a single-step solution.
 #'
-#' @seealso [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()]
+#' @seealso See [trees_nsvb_volume_gross()] and [trees_nsvb_volume_sound()]
 #' for calculations that are required prior to running `trees_nsvb_biomass()`.
+#' Also, see `vignette("crown_ratio_overview", package = "nsvb")` for a detailed
+#' breakdown of how the `CR` value affects the returned dataset.
 #'
 #' @examples
 #' \dontrun{
@@ -346,7 +354,7 @@ trees_nsvb_biomass <- function(
     dplyr::left_join(cr_prop2, by = c("PROVINCE", "SFTWD_HRDWD"), relationship = "many-to-one") %>%
     # Branches remaining
     dplyr::mutate(
-      CR_H = (HT - ACTUALHT * (1 - CR/100))/HT ### GW: we need this now !!!!!!!
+      CR_H = (HT - ACTUALHT * (1 - CR/100))/HT
       , Branch_Rem = ifelse(
         STATUSCD == 2
         , (ACTUALHT - HT * (1 - (MEAN_CR/100)))/
