@@ -13,6 +13,7 @@ if (!file.exists("DESCRIPTION")) {
 if (!requireNamespace("readr", quietly = TRUE) ||
     !requireNamespace("usethis", quietly = TRUE) ||
     !requireNamespace("tidyverse", quietly = TRUE) ||
+    !requireNamespace("readxl", quietly = TRUE) ||
     !requireNamespace("sf", quietly = TRUE)
     ) {
   stop("Install developer tools first: install.packages(c('readr', 'usethis','tidyverse','sf'))")
@@ -21,6 +22,66 @@ raw_dir <- file.path("data-raw", "westfall gtr/WO-GTR-104-Supp1")
 if (!dir.exists(raw_dir)) {
   stop("Create `data-raw/westfall gtr/WO-GTR-104-Supp1` and copy the source CSVs into it.")
 }
+
+################## it looks like some of the tables in westfall updated since M.Russell made nsvb.rmd
+## on 2026-12-07 the supplemental data link is broken at: https://research.fs.usda.gov/treesearch/66998
+## i downloaded a working version on 2026-10-20...let's try that
+
+# function to make a df for the file names and location
+get_westfall_gtr_supp_data_str <- function(supp_dir) {
+  if(!dir.exists(supp_dir)) stop(paste0("could not find the directory: ", supp_dir))
+  # find files
+  flist <- list.files(supp_dir)
+  # get table name
+  table <-
+    stringr::str_squish(flist) |>
+    tolower() |>
+    stringr::str_extract("^[^_]+") |>
+    stringr::str_remove("^table") |>
+    stringr::str_squish()
+  # file type
+  file_ext <- tools::file_ext(flist)
+
+  # make the df
+  dplyr::tibble(
+    table = table
+    , file_ext = file_ext
+    , dir = rep( normalizePath(supp_dir), times = length(flist))
+    , file_name = flist
+    , full_path = file.path(dir,file_name)
+  )
+}
+# load it from raw_dir
+westfall_data_list_df <-
+  get_westfall_gtr_supp_data_str(raw_dir) |>
+  dplyr::filter(file_ext %in% c("csv","xls","xlsx","tsv","txt"))
+# westfall_data_list_df |> dplyr::glimpse()
+
+# fn to read any data
+read_any_data <- function(file_path) {
+  ext <- base::tolower(tools::file_ext(file_path))
+
+  base::switch(
+    ext
+    , "csv" = suppressWarnings(suppressMessages( readr::read_csv(file_path) ))
+    , "tsv" = suppressWarnings(suppressMessages( readr::read_tsv(file_path) ))
+    , "txt" = suppressWarnings(suppressMessages( readr::read_delim(file_path) ))
+    , "xlsx" = suppressWarnings(suppressMessages( readxl::read_excel(file_path) ))
+    , "xls" = suppressWarnings(suppressMessages( readxl::read_excel(file_path) ))
+    , stop(paste("Unsupported file type:", ext))
+  )
+}
+
+# fn to just use a table name for reading
+read_westfall_table <- function(which_table, get_westfall_gtr_supp_data_str_ans = westfall_data_list_df) {
+  get_westfall_gtr_supp_data_str_ans |>
+    dplyr::filter(table == stringr::str_squish(tolower(which_table))) |>
+    dplyr::pull(full_path) |>
+    read_any_data()
+}
+
+# read_westfall_table("s1a")
+
 
 # load and manipulate the westfall gtr/WO-GTR-104-Supp1/*.csv data
 ## here, we implement the code in `nsvb.Rmd` by M. Russell
@@ -50,19 +111,23 @@ ref_spp <- readr::read_csv(
 
 # 1. Gross total stem wood volume, inside bark:
 
-vol_ib <- readr::read_csv(
-  # "Table S1a_volib_coefs_spcd.csv"
-    file.path(raw_dir,"Table S1a_volib_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ib <-
+  # readr::read_csv(
+  #   # "Table S1a_volib_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S1a_volib_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s1a") |>
   dplyr::rename(MODEL = model)
-vol_ib_jenkins <- readr::read_csv(
-  # "Table S1b_volib_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S1b_volib_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ib_jenkins <-
+  # readr::read_csv(
+  #   # "Table S1b_volib_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S1b_volib_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s1b") |>
   dplyr::rename(MODEL = model)
 
 vol_division <- vol_ib |>
@@ -119,19 +184,23 @@ spp_vol_ib_all <- rbind(spp_vol_ib, spp_vol_ib_jenkins) |>
 
 # 2. Gross total stem bark volume
 
-vol_bark <- readr::read_csv(
-  # "Table S2a_volbk_coefs_spcd.csv"
-    file.path(raw_dir,"Table S2a_volbk_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_bark <-
+  # readr::read_csv(
+  #   # "Table S2a_volbk_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S2a_volbk_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s2a") |>
   dplyr::rename(MODEL = model)
-vol_bark_jenkins <- readr::read_csv(
-  # "Table S2b_volbk_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S2b_volbk_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_bark_jenkins <-
+  # readr::read_csv(
+  #   # "Table S2b_volbk_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S2b_volbk_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s2b") |>
   dplyr::rename(MODEL = model)
 
 vol_division <- vol_bark |>
@@ -187,35 +256,43 @@ spp_vol_bark_all <- rbind(spp_vol_bark, spp_vol_bark_jenkins) |>
 
 # 4. Estimate height to merchantable top diameter (4.0-inch)
 
-vol_ob1 <- readr::read_csv(
-  # "Table S3a_volob_coefs_spcd.csv"
-    file.path(raw_dir,"Table S3a_volob_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ob1 <-
+  # readr::read_csv(
+  #   # "Table S3a_volob_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S3a_volob_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s3a") |>
   dplyr::rename(MODEL_ob = model)
-vol_ob2 <- readr::read_csv(
-  # "Table S4a_rcumob_coefs_spcd.csv"
-    file.path(raw_dir,"Table S4a_rcumob_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ob2 <-
+  # readr::read_csv(
+  #   # "Table S4a_rcumob_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S4a_rcumob_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s4a") |>
   dplyr::rename(MODEL_rcumob = model)
 vol_ob <- dplyr::inner_join(vol_ob1, vol_ob2, by = c("SPCD", "DIVISION", "STDORGCD"))
 
-vol_ob1_jenkins <- readr::read_csv(
-  # "Table S3b_volob_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S3b_volob_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ob1_jenkins <-
+  # readr::read_csv(
+  #   # "Table S3b_volob_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S3b_volob_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s3b") |>
   dplyr::rename(MODEL_ob = model)
-vol_ob2_jenkins <- readr::read_csv(
-  # "Table S4b_rcumob_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S4b_rcumob_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ob2_jenkins <-
+  # readr::read_csv(
+  #   # "Table S4b_rcumob_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S4b_rcumob_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s4b") |>
   dplyr::rename(MODEL_rcumob = model)
 vol_ob_jenkins <- dplyr::inner_join(vol_ob1_jenkins, vol_ob2_jenkins,
                              by = c("JENKINS_SPGRPCD"))
@@ -272,19 +349,23 @@ spp_vol_ob_all <- rbind(spp_vol_ob, spp_vol_ob_jenkins) |>
 
 # 5. Estimate merchantable wood volume – volume ratios to stump & merchantable top
 
-vol_ratio <- readr::read_csv(
-  # "Table S5a_rcumib_coefs_spcd.csv"
-    file.path(raw_dir,"Table S5a_rcumib_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ratio <-
+  # readr::read_csv(
+  #   # "Table S5a_rcumib_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S5a_rcumib_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s5a") |>
   dplyr::rename(MODEL = model)
-vol_ratio_jenkins <- readr::read_csv(
-  # "Table S5b_rcumib_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S5b_rcumib_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+vol_ratio_jenkins <-
+  # readr::read_csv(
+  #   # "Table S5b_rcumib_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S5b_rcumib_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s5b") |>
   dplyr::rename(MODEL = model)
 
 vol_division <- vol_ratio |>
@@ -365,19 +446,23 @@ dead <- dplyr::tribble(
 
 # Estimate total stem bark weight
 
-bark_wt <- readr::read_csv(
-  # "Table S6a_bark_biomass_coefs_spcd.csv"
-    file.path(raw_dir,"Table S6a_bark_biomass_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+bark_wt <-
+  # readr::read_csv(
+  #   # "Table S6a_bark_biomass_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S6a_bark_biomass_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s6a") |>
   dplyr::rename(MODEL = model)
-bark_wt_jenkins <- readr::read_csv(
-  # "Table S6b_bark_biomass_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S6b_bark_biomass_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+bark_wt_jenkins <-
+  # readr::read_csv(
+  #   # "Table S6b_bark_biomass_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S6b_bark_biomass_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s6b") |>
   dplyr::rename(MODEL = model) |>
   dplyr::mutate(b1 = NA)
 
@@ -431,19 +516,23 @@ spp_bark_wt_all <- rbind(spp_bark_wt, spp_bark_wt_jenkins) |>
 
 # Estimate branch weight
 
-branch_wt <- readr::read_csv(
-  # "Table S7a_branch_biomass_coefs_spcd.csv"
-    file.path(raw_dir,"Table S7a_branch_biomass_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+branch_wt <-
+  # readr::read_csv(
+  #   # "Table S7a_branch_biomass_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S7a_branch_biomass_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s7a") |>
   dplyr::rename(MODEL = model)
-branch_wt_jenkins <- readr::read_csv(
-  # "Table S7b_branch_biomass_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S7b_branch_biomass_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+branch_wt_jenkins <-
+  # readr::read_csv(
+  #   # "Table S7b_branch_biomass_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S7b_branch_biomass_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s7b") |>
   dplyr::rename(MODEL = model) |>
   dplyr::mutate(b1 = NA)
 
@@ -512,20 +601,23 @@ spp_branch_wt_all <- rbind(spp_branch_wt, spp_branch_wt_jenkins) |>
 # Ecological division is mislabeled in Table S11_mean_crprop.csv.
 # It should be ecological province (see email to J. Westfall on 2/23/2024)
 
-cr_prop <- readr::read_csv(
-  # "Table S11_mean_crprop.csv"
-    file.path(raw_dir,"Table S11_mean_crprop.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+cr_prop <-
+  # readr::read_csv(
+  #   # "Table S11_mean_crprop.csv"
+  #   file.path(raw_dir,"Table S11_mean_crprop.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s11") |>
   dplyr::rename(SFTWD_HRDWD = `HWD Y/N`,
          MEAN_CR = `Mean CR`,
          PROVINCE = Division) |>
   dplyr::mutate(SFTWD_HRDWD = ifelse(SFTWD_HRDWD == "Y", "H", "S")) |>
   dplyr::select(-(Nobs))
 
-eco_div_prov <- readr::read_csv(
-  # "eco_div_prov.csv"
+eco_div_prov <-
+  readr::read_csv(
+    # "eco_div_prov.csv"
     file.path(raw_dir,"eco_div_prov.csv")
     , progress = F
     , show_col_types = F
@@ -553,19 +645,23 @@ cr_prop2 <- dplyr::full_join(provs, cr_prop, by = c("PROVINCE", "SFTWD_HRDWD")) 
 
 # 11. estimate total aboveground biomass
 
-agb <- readr::read_csv(
-  # "Table S8a_total_biomass_coefs_spcd.csv"
-    file.path(raw_dir,"Table S8a_total_biomass_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+agb <-
+  # readr::read_csv(
+  #   # "Table S8a_total_biomass_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S8a_total_biomass_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s8a") |>
   dplyr::rename(MODEL = model)
-agb_jenkins <- readr::read_csv(
-  # "Table S8b_total_biomass_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S8b_total_biomass_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+agb_jenkins <-
+  # readr::read_csv(
+  #   # "Table S8b_total_biomass_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S8b_total_biomass_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s8b") |>
   dplyr::rename(MODEL = model)
 
 agb_division <- agb |>
@@ -632,19 +728,23 @@ spp_agb_all <- rbind(spp_agb, spp_agb_jenkins) |>
 
 # 11. estimate foliage biomass
 
-foliage <- readr::read_csv(
-  # "Table S9a_foliage_coefs_spcd.csv"
-    file.path(raw_dir,"Table S9a_foliage_coefs_spcd.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+foliage <-
+  # readr::read_csv(
+  #   # "Table S9a_foliage_coefs_spcd.csv"
+  #   file.path(raw_dir,"Table S9a_foliage_coefs_spcd.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s9a") |>
   dplyr::rename(MODEL = model)
-foliage_jenkins <- readr::read_csv(
-  # "Table S9b_foliage_coefs_jenkins.csv"
-    file.path(raw_dir,"Table S9b_foliage_coefs_jenkins.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+foliage_jenkins <-
+  # readr::read_csv(
+  #   # "Table S9b_foliage_coefs_jenkins.csv"
+  #   file.path(raw_dir,"Table S9b_foliage_coefs_jenkins.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s9b") |>
   dplyr::rename(MODEL = equation)
 
 foliage_division <- foliage |>
@@ -709,22 +809,26 @@ spp_foliage_all <- rbind(spp_foliage, spp_foliage_jenkins) |>
   dplyr::arrange(SPCD, DIVISION)
 
 # Carbon fractions
-spp_live <- readr::read_csv(
-  # "Table S10a_fia_wood_c_frac_live.csv"
-    file.path(raw_dir,"Table S10a_fia_wood_c_frac_live.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+spp_live <-
+  # readr::read_csv(
+  #   # "Table S10a_fia_wood_c_frac_live.csv"
+  #   file.path(raw_dir,"Table S10a_fia_wood_c_frac_live.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s10a") |>
   dplyr::select(SPCD, fia.wood.c) |>
   dplyr::rename(CF = fia.wood.c) |>
   dplyr::filter(SPCD <= 999)
 
-spp_dead <- readr::read_csv(
-  # "Table S10b_fia_wood_c_frac_dead.csv"
-    file.path(raw_dir,"Table S10b_fia_wood_c_frac_dead.csv")
-    , progress = F
-    , show_col_types = F
-  ) |>
+spp_dead <-
+  # readr::read_csv(
+  #   # "Table S10b_fia_wood_c_frac_dead.csv"
+  #   file.path(raw_dir,"Table S10b_fia_wood_c_frac_dead.csv")
+  #   , progress = F
+  #   , show_col_types = F
+  # ) |>
+  read_westfall_table("s10b") |>
   dplyr::mutate(SFTWD_HRDWD = ifelse(`S/H` == "Hardwood", "H", "S")) |>
   dplyr::rename(DECAYCD = `Decay code`) |>
     dplyr::select(-`S/H`) |>
